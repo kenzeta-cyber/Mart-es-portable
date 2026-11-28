@@ -1,6 +1,6 @@
 {
-    "version": "1.2.1",
-    "notes": "📊✨ ¡Actualización v1.2.1! Nueva ventana de Estadísticas del Jugador en tiempo real (monedas ganadas/gastadas, minijuegos, flores, satélites, señales, mimos y snacks), interruptor para activar/desactivar estadísticas de mascota en Ajustes, Menú Rápido persistente sin bordes blancos y fix de paleta al regar flores.",
-    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.2.1/Martes.exe",
+    "version": "1.2.2",
+    "notes": "🏆✨ ¡Actualización v1.2.2! Nuevo sistema de 10 Logros desbloqueables con recompensas en Mart-Coins, menú de Logros con scroll y auto-actualizador nativo mejorado para Linux/macOS.",
+    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.2.2/Martes.exe",
     "online_brain_url": ""
 }
