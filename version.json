@@ -1,6 +1,6 @@
 {
-    "version": "1.2.2",
-    "notes": "🏆✨ ¡Actualización v1.2.2! Nuevo sistema de 10 Logros desbloqueables con recompensas en Mart-Coins, menú de Logros con scroll y auto-actualizador nativo mejorado para Linux/macOS.",
-    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.2.2/Martes.exe",
+    "version": "1.2.3",
+    "notes": "🛸✨ ¡Actualización v1.2.3! Opciones del Menú Rápido en Ajustes (modo persistente o clásico + recordar posición), mensajes variados de sensores en señales del satélite y ventana de actualizaciones no-bloqueante.",
+    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.2.3/Martes.exe",
     "online_brain_url": ""
 }
