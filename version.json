@@ -1,6 +1,6 @@
 {
-    "version": "1.2.0",
-    "notes": "🚀🛰️ ¡Mayor Update v1.2.0! Construcción completa del Satélite en 4 Fases con minijuegos (Soldar Chasis, Prueba de Sol 2-en-1, Antena Duck OS + Señal, y Defensa del Núcleo IA estilo Bloons TD), Flota de Satélites nombrables + cohete de renombrado, Necesidades de Mascota Virtual (Hambre/Energía/Ánimo, activables en Ajustes) y Menú Rápido persistente.",
-    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.2.0/Martes.exe",
+    "version": "1.2.1",
+    "notes": "📊✨ ¡Actualización v1.2.1! Nueva ventana de Estadísticas del Jugador en tiempo real (monedas ganadas/gastadas, minijuegos, flores, satélites, señales, mimos y snacks), interruptor para activar/desactivar estadísticas de mascota en Ajustes, Menú Rápido persistente sin bordes blancos y fix de paleta al regar flores.",
+    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.2.1/Martes.exe",
     "online_brain_url": ""
 }
