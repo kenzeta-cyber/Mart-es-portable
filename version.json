@@ -1,6 +1,6 @@
 {
-    "version": "1.2.3",
-    "notes": "🛸✨ ¡Actualización v1.2.3! Opciones del Menú Rápido en Ajustes (modo persistente o clásico + recordar posición), mensajes variados de sensores en señales del satélite y ventana de actualizaciones no-bloqueante.",
-    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.2.3/Martes.exe",
+    "version": "1.2.5",
+    "notes": "🛸📸 ¡Actualización v1.2.5! Fotos Espaciales desde los sensores del satélite: al reconstruir una foto podrás elegir entre 🧩 Bloques 3×3 (+15 🪙) o 🎯 Escáner 4×4 (+20 🪙), y coleccionarlas en tu Álbum de Fotos Espaciales.",
+    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.2.5/Martes.exe",
     "online_brain_url": ""
 }
