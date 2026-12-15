@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.2.6"
+APP_VERSION = "1.2.7"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -8019,7 +8019,7 @@ class MiniMartesPet:
         return [
             {
                 "id": "radio_unlocker",
-                "tab": "#1 Acceso Radio",
+                "tab": "#1 Radio",
                 "title": "Nivel 1: Acceso Radio (6 frecuencias + 4 señuelos)",
                 "bank_title": "📡 FRECUENCIAS INTERCEPTADAS (clic para colocar)",
                 "target": ["6.4", "61", "72", "74", "65", "73"],
@@ -8036,7 +8036,7 @@ class MiniMartesPet:
             },
             {
                 "id": "code_ramart",
-                "tab": "#2 Señal RAM",
+                "tab": "#2 RAM",
                 "title": "Nivel 2: Código #01 (6 letras repetibles + 6 señuelos)",
                 "bank_title": "🔤 LETRAS INTERCEPTADAS (clic para colocar — repetibles)",
                 "target": ["R", "A", "M", "A", "R", "T"],
@@ -8053,7 +8053,7 @@ class MiniMartesPet:
             },
             {
                 "id": "code_setgravity",
-                "tab": "#3 Gravedad",
+                "tab": "#3 Grav.",
                 "title": "Nivel 3: Código #02 (5 pares de letras + 5 señuelos)",
                 "bank_title": "🧩 FRAGMENTOS DE 2 LETRAS (clic para colocar)",
                 "target": ["SE", "TG", "RA", "VI", "TY"],
@@ -8068,10 +8068,44 @@ class MiniMartesPet:
                 "note_code": "SETGRAVITY",
                 "note_desc": "Escribe SETGRAVITY en el compartimento morado de la Radio para voltearla 5s.",
             },
+            {
+                "id": "code_meteorrain",
+                "tab": "#4 Meteor",
+                "title": "Nivel 4: Código #03 (5 pares de letras + 5 señuelos)",
+                "bank_title": "☄️ FRAGMENTOS ESTELARES (clic para colocar)",
+                "target": ["ME", "TE", "OR", "RA", "IN"],
+                "allow_repeat": False,
+                "decoy_groups": [(["ST", "AR", "SK", "RO", "CK", "FA", "LL", "SP", "EX", "09"], 5)],
+                "reward": 40,
+                "hints": [
+                    "🔍 Pista 1/2: Es un fenómeno que cae del cielo espacial (2 palabras en inglés unidas).",
+                    "🔍 Pista 2/2: Empieza por 'ME' y los últimos dos fragmentos forman 'RAIN'.",
+                ],
+                "note_title": "📜 NOTA #04 — CÓDIGO METEORRAIN",
+                "note_code": "METEORRAIN",
+                "note_desc": "Escribe METEORRAIN en el compartimento morado para activar la lluvia de meteoritos.",
+            },
+            {
+                "id": "code_extremeleak7",
+                "tab": "#5 Leak7",
+                "title": "Nivel 5: Transmisión Leak (6 fragmentos + 4 señuelos)",
+                "bank_title": "📐 FRAGMENTOS CLASIFICADOS (clic para colocar)",
+                "target": ["EX", "TR", "EM", "EL", "EA", "K7"],
+                "allow_repeat": False,
+                "decoy_groups": [(["LE", "AK", "V2", "07", "X7", "M2", "ER", "K9"], 4)],
+                "reward": 50,
+                "hints": [
+                    "🔍 Pista 1/2: Es una filtración extrema del futuro... termina con un número de 1 dígito.",
+                    "🔍 Pista 2/2: Empieza por 'EX', el último bloque es 'K7' y el #4 es 'EL'.",
+                ],
+                "note_title": "📜 NOTA #05 — LEAK EXTREMELEAK7",
+                "note_code": "EXTREMELEAK7",
+                "note_desc": "Escribe EXTREMELEAK7 en el compartimento morado para decodificar el plano secreto (7%).",
+            },
         ]
 
     def open_rasectfinder_notes_popup(self):
-        """📜 Libreta rápida de notas descifradas en RASECTFINDER (accesible desde la Radio)."""
+        """📜 Libreta rápida scrollable de notas descifradas en RASECTFINDER (accesible desde la Radio)."""
         if hasattr(self, "rasect_notes_win") and self.rasect_notes_win and self.rasect_notes_win.winfo_exists():
             try:
                 self.rasect_notes_win.destroy()
@@ -8090,7 +8124,7 @@ class MiniMartesPet:
         nw.overrideredirect(True)
         nw.config(bg="#ffd54f")
 
-        pw, ph = 376, 358
+        pw, ph = 392, 412
         px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
         py = max(10, int(self.pos_y - ph - 10))
         nw.geometry(f"{pw}x{ph}+{px}+{py}")
@@ -8115,22 +8149,44 @@ class MiniMartesPet:
         cb.pack(side=tk.RIGHT)
         cb.bind("<Button-1>", lambda e: nw.destroy())
 
+        # Área desplazable para soportar 5+ notas sin recortes
+        scroll_wrap = tk.Frame(inner, bg=theme["bg"])
+        scroll_wrap.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 4))
+        ncv = tk.Canvas(scroll_wrap, bg=theme["bg"], highlightthickness=0)
+        nsb = tk.Scrollbar(scroll_wrap, orient="vertical", command=ncv.yview)
+        list_f = tk.Frame(ncv, bg=theme["bg"])
+        list_f.bind("<Configure>", lambda e: ncv.configure(scrollregion=ncv.bbox("all")))
+        win_id = ncv.create_window((0, 0), window=list_f, anchor="nw")
+        ncv.bind("<Configure>", lambda e: ncv.itemconfig(win_id, width=e.width))
+        ncv.configure(yscrollcommand=nsb.set)
+        ncv.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        nsb.pack(side=tk.RIGHT, fill=tk.Y)
+
+        def _on_wheel(e):
+            if getattr(e, "num", None) == 4 or getattr(e, "delta", 0) > 0:
+                ncv.yview_scroll(-1, "units")
+            elif getattr(e, "num", None) == 5 or getattr(e, "delta", 0) < 0:
+                ncv.yview_scroll(1, "units")
+        ncv.bind("<MouseWheel>", _on_wheel)
+        ncv.bind("<Button-4>", _on_wheel)
+        ncv.bind("<Button-5>", _on_wheel)
+
         for lv in levels:
             unlocked = lv["id"] in dec
             card_bg = "#261f0d" if unlocked else theme["input_bg"]
-            card = tk.Frame(inner, bg=card_bg, bd=1, relief="solid")
-            card.pack(fill=tk.X, padx=10, pady=3)
+            card = tk.Frame(list_f, bg=card_bg, bd=1, relief="solid")
+            card.pack(fill=tk.X, padx=2, pady=3)
             if unlocked:
                 tk.Label(card, text=lv["note_title"], font=("Consolas", 7, "bold"), fg="#ffd54f", bg=card_bg).pack(anchor="w", padx=8, pady=(4, 0))
                 tk.Label(card, text=lv["note_code"], font=("Consolas", 9, "bold"), fg="#58ff8a", bg=card_bg).pack(anchor="w", padx=8, pady=(1, 0))
                 tk.Label(card, text=lv["note_desc"], font=("Consolas", 7), fg="#f7e7c6", bg=card_bg,
-                         wraplength=336, justify=tk.LEFT, anchor="w").pack(fill=tk.X, padx=8, pady=(0, 4))
+                         wraplength=330, justify=tk.LEFT, anchor="w").pack(fill=tk.X, padx=8, pady=(0, 4))
             else:
                 tk.Label(card, text=f"🔒 {lv['tab']} — Aún sin descifrar en RASECTFINDER",
                          font=("Consolas", 7), fg=theme["border"], bg=card_bg).pack(anchor="w", padx=8, pady=7)
 
         brow = tk.Frame(inner, bg=theme["bg"])
-        brow.pack(fill=tk.X, padx=10, pady=(6, 8))
+        brow.pack(fill=tk.X, padx=10, pady=(4, 8))
         tk.Button(
             brow, text="🔐 Abrir Rasectfinder", font=("Consolas", 8, "bold"),
             bg="#58d5ff", fg="#000000", bd=0, cursor="hand2", padx=8, pady=3,
@@ -8167,7 +8223,7 @@ class MiniMartesPet:
         dw.overrideredirect(True)
         dw.config(bg="#ffd54f")
 
-        pw, ph = 424, 578
+        pw, ph = 474, 578
         px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
         py = max(10, int(self.pos_y - ph - 10))
         dw.geometry(f"{pw}x{ph}+{px}+{py}")
