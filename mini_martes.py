@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.2.8"
+APP_VERSION = "1.2.9"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -8014,6 +8014,205 @@ class MiniMartesPet:
         mw.bind("<Escape>", lambda e: mw.destroy())
         mw.focus_force()
 
+    def open_watertree_window(self):
+        """💧🌳 Código secreto WATERTREE: Un árbol de agua pixel art porque la IA toma agua pa' enfriarse."""
+        if hasattr(self, "watertree_win") and self.watertree_win and self.watertree_win.winfo_exists():
+            try:
+                self.watertree_win.destroy()
+            except Exception:
+                pass
+
+        wt = tk.Toplevel(self.root)
+        self.watertree_win = wt
+        wt.title("WATERTREE - Refrigeración IA")
+        wt.attributes("-topmost", True)
+        wt.overrideredirect(True)
+        wt.config(bg="#58d5ff")
+
+        pw, ph = 396, 344
+        px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
+        py = max(10, int(self.pos_y - ph - 10))
+        wt.geometry(f"{pw}x{ph}+{px}+{py}")
+
+        def start_drag(e):
+            wt._dx, wt._dy = e.x, e.y
+        def do_drag(e):
+            wt.geometry(f"+{wt.winfo_x() + e.x - wt._dx}+{wt.winfo_y() + e.y - wt._dy}")
+
+        inner = tk.Frame(wt, bg="#061a26")
+        inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+        top_f = tk.Frame(inner, bg="#061a26")
+        top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
+        tl = tk.Label(top_f, text="💧🌳 WATERTREE — REFRIGERACIÓN IA", font=("Consolas", 8, "bold"),
+                      fg="#58d5ff", bg="#061a26")
+        tl.pack(side=tk.LEFT)
+        temp_lbl = tk.Label(top_f, text="🌡️ 92°C", font=("Consolas", 8, "bold"), fg="#ff6b57", bg="#061a26")
+        temp_lbl.pack(side=tk.LEFT, padx=(10, 0))
+        for w_d in (top_f, tl, temp_lbl):
+            w_d.bind("<Button-1>", start_drag)
+            w_d.bind("<B1-Motion>", do_drag)
+        cb = tk.Label(top_f, text="✕", font=("Consolas", 11, "bold"), fg="#58d5ff", bg="#061a26", cursor="hand2")
+        cb.pack(side=tk.RIGHT)
+        cb.bind("<Button-1>", lambda e: wt.destroy())
+
+        cw, ch = 372, 198
+        cv = tk.Canvas(inner, width=cw, height=ch, bg="#04111a", highlightthickness=1, highlightbackground="#1c5d7a")
+        cv.pack(padx=10, pady=(0, 6))
+
+        # Suelo/estanque brillante de enfriamiento en la parte baja
+        cv.create_rectangle(0, ch - 26, cw, ch, fill="#0b3c5d", outline="")
+        cv.create_rectangle(0, ch - 28, cw, ch - 26, fill="#58d5ff", outline="")
+
+        # Árbol de Agua pixel art (bloques de 8x8 px)
+        P = 8
+        ox, oy = 32, 18
+        tree_art = [
+            ".....LLLLL.....",
+            "...LLWWWWWLL...",
+            "..LWWBBBBWWLL..",
+            ".LWBBBBWWBBWWL.",
+            ".LWBBWWBBBBWWL.",
+            "..LBBBBWWBBBL..",
+            "...LLBBBBBLL...",
+            ".....LTTTL.....",
+            "......TTT......",
+            "......TTT......",
+            "......TTT......",
+            ".....TTTTT.....",
+            "....TTTTTTT....",
+            "...BBBBBBBBB...",
+        ]
+        t_colors = {
+            "L": "#b3e5fc",
+            "W": "#ffffff",
+            "B": "#29b6f6",
+            "T": "#0288d1",
+        }
+        shimmer_items = []
+        for ry, row in enumerate(tree_art):
+            for rx, ch_p in enumerate(row):
+                if ch_p in t_colors:
+                    it = cv.create_rectangle(
+                        ox + rx * P, oy + ry * P, ox + (rx + 1) * P, oy + (ry + 1) * P,
+                        fill=t_colors[ch_p], outline=""
+                    )
+                    if ch_p in ("L", "W", "B"):
+                        shimmer_items.append((it, ch_p))
+
+        # Tubería pixel art llevando agua del árbol al chip de IA
+        cv.create_rectangle(144, 152, 232, 162, fill="#1c5d7a", outline="#58d5ff", width=1)
+        pipe_pulse = cv.create_rectangle(150, 154, 174, 160, fill="#b3e5fc", outline="")
+
+        # Chip de IA sobrecalentado a la derecha (se enfría al tomar agua!)
+        chip_x, chip_y = 236, 94
+        # Patitas del chip
+        for k in range(5):
+            px_pin = chip_x + 12 + k * 16
+            cv.create_rectangle(px_pin, chip_y - 8, px_pin + 6, chip_y, fill="#90a4ae", outline="")
+            cv.create_rectangle(px_pin, chip_y + 72, px_pin + 6, chip_y + 80, fill="#90a4ae", outline="")
+        chip_body = cv.create_rectangle(chip_x, chip_y, chip_x + 96, chip_y + 72, fill="#3b1414", outline="#ff6b57", width=2)
+        chip_core = cv.create_rectangle(chip_x + 14, chip_y + 14, chip_x + 82, chip_y + 58, fill="#ff4d4d", outline="#ffd54f", width=1)
+        chip_txt = cv.create_text(chip_x + 48, chip_y + 30, text="NÚCLEO IA", font=("Consolas", 8, "bold"), fill="#ffffff")
+        chip_sub = cv.create_text(chip_x + 48, chip_y + 46, text="🔥 CALIENTE", font=("Consolas", 7, "bold"), fill="#ffd54f")
+
+        # Gotas cayendo del árbol + vapor/hielo del chip
+        drops = []
+        for _ in range(7):
+            dx = random.randint(46, 134)
+            dy = random.randint(70, 160)
+            drops.append([cv.create_rectangle(dx, dy, dx + 4, dy + 8, fill="#58d5ff", outline=""), dx, dy])
+        steam_items = []
+        for k in range(4):
+            sx = chip_x + 16 + k * 20
+            sy = chip_y - 16 - (k % 2) * 8
+            steam_items.append([cv.create_rectangle(sx, sy, sx + 6, sy + 6, fill="#ff6b57", outline=""), sx, sy])
+
+        msg_lbl = tk.Label(
+            inner,
+            text="🌳 Un árbol hecho 100% de agua... porque la IA toma agua pa' enfriarse.",
+            font=("Consolas", 7), fg="#d0f4ff", bg="#0a2638",
+            bd=1, relief="solid", padx=8, pady=5, wraplength=364, justify=tk.LEFT, anchor="w"
+        )
+        msg_lbl.pack(fill=tk.X, padx=10, pady=(0, 6))
+
+        w_st = {"temp": 92, "drinks": 0, "tick": 0, "pipe_x": 150}
+        drink_msgs = [
+            "💧 *GLUG GLUG* — La IA tomó un vaso del Árbol de Agua. ¡Temperatura bajando!",
+            "🌳 Dato científico: cada respuesta épica de Martes consume 3 gotitas de este árbol.",
+            "❄️ ¡Refrigeración óptima (21°C)! El núcleo IA ya piensa fresquito sin derretirse.",
+            "💧 El Árbol de Agua sigue goteando... ¡Recuerda tomar agua tú también! 🚰",
+        ]
+
+        def hydrate_ai():
+            w_st["drinks"] += 1
+            w_st["temp"] = max(21, w_st["temp"] - 24)
+            t_v = w_st["temp"]
+            if t_v <= 24:
+                temp_lbl.config(text=f"❄️ {t_v}°C", fg="#58ff8a")
+                cv.itemconfig(chip_body, fill="#0c2d42", outline="#58d5ff")
+                cv.itemconfig(chip_core, fill="#0288d1", outline="#b3e5fc")
+                cv.itemconfig(chip_sub, text="❄️ FRESQUITO", fill="#e0f8d0")
+            elif t_v <= 55:
+                temp_lbl.config(text=f"🌡️ {t_v}°C", fg="#ffd54f")
+                cv.itemconfig(chip_body, fill="#2e240d", outline="#ffd54f")
+                cv.itemconfig(chip_core, fill="#c97b00", outline="#fff3b0")
+                cv.itemconfig(chip_sub, text="💧 TIBIO", fill="#fff3b0")
+            else:
+                temp_lbl.config(text=f"🌡️ {t_v}°C", fg="#ff9e44")
+            m_txt = drink_msgs[min(w_st["drinks"] - 1, len(drink_msgs) - 1)]
+            msg_lbl.config(text=m_txt, fg="#58ff8a" if t_v <= 24 else "#58d5ff")
+            self.show_speech_bubble("💧 *glug glug* ¡Qué rica agüita fría!", duration_ms=2200)
+
+        brow = tk.Frame(inner, bg="#061a26")
+        brow.pack(fill=tk.X, padx=10, pady=(0, 8))
+        tk.Button(
+            brow, text="💧 Dar Agua a la IA", font=("Consolas", 8, "bold"),
+            bg="#58d5ff", fg="#000000", bd=0, cursor="hand2", padx=10, pady=4,
+            command=hydrate_ai
+        ).pack(side=tk.LEFT)
+        tk.Button(
+            brow, text="Cerrar", font=("Consolas", 8, "bold"),
+            bg="#0a2638", fg="#d0f4ff", bd=1, relief="solid", cursor="hand2", padx=10, pady=3,
+            command=wt.destroy
+        ).pack(side=tk.RIGHT)
+
+        def anim_water():
+            if not wt.winfo_exists() or not cv.winfo_exists():
+                return
+            w_st["tick"] += 1
+            # Brillo líquido en la copa del árbol
+            for it, orig_c in random.sample(shimmer_items, min(14, len(shimmer_items))):
+                col_s = random.choice(["#ffffff", "#b3e5fc", "#58d5ff", "#29b6f6"])
+                cv.itemconfig(it, fill=col_s)
+            # Gotas cayendo al estanque
+            for dr in drops:
+                dr[2] += 5
+                if dr[2] > ch - 30:
+                    dr[1] = random.randint(44, 134)
+                    dr[2] = random.randint(58, 86)
+                cv.coords(dr[0], dr[1], dr[2], dr[1] + 4, dr[2] + 8)
+            # Pulso de agua corriendo por la tubería hacia la IA
+            w_st["pipe_x"] += 8
+            if w_st["pipe_x"] > 212:
+                w_st["pipe_x"] = 148
+            cv.coords(pipe_pulse, w_st["pipe_x"], 154, w_st["pipe_x"] + 20, 160)
+            # Vapor caliente o destellos fríos sobre el chip
+            st_col = "#58d5ff" if w_st["temp"] <= 24 else ("#ffd54f" if w_st["temp"] <= 55 else "#ff6b57")
+            for st_it in steam_items:
+                st_it[2] -= 3
+                if st_it[2] < chip_y - 34:
+                    st_it[2] = chip_y - 12
+                cv.coords(st_it[0], st_it[1], st_it[2], st_it[1] + 5, st_it[2] + 5)
+                cv.itemconfig(st_it[0], fill=st_col)
+            wt.after(95, anim_water)
+
+        wt._debug_hydrate = hydrate_ai
+        wt._debug_state = w_st
+        anim_water()
+        wt.bind("<Escape>", lambda e: wt.destroy())
+        wt.focus_force()
+
     def _get_rasectfinder_levels(self):
         """Catálogo modular de niveles para RASECTFINDER (Antena v1.3.0)."""
         return [
@@ -8136,6 +8335,40 @@ class MiniMartesPet:
                 "note_code": "GHOSTSAT",
                 "note_desc": "Escribe GHOSTSAT en el compartimento morado para abrir el radar del satélite fantasma.",
             },
+            {
+                "id": "code_moonbase",
+                "tab": "#8 Moon",
+                "title": "Nivel 8: Señal Lunar (8 letras repetibles + 3 señuelos)",
+                "bank_title": "🌙 LETRAS LUNARES (clic para colocar — repetibles)",
+                "target": ["M", "O", "O", "N", "B", "A", "S", "E"],
+                "allow_repeat": True,
+                "decoy_groups": [(["R", "T", "X", "4", "L", "K", "U", "C"], 3)],
+                "reward": 50,
+                "hints": [
+                    "🔍 Pista 1/2: Una base secreta en el satélite natural de la Tierra (2 palabras en inglés).",
+                    "🔍 Pista 2/2: La letra 'O' se repite seguida (#2 y #3), y termina en 'BASE'.",
+                ],
+                "note_title": "📜 NOTA #08 — LEAK MOONBASE",
+                "note_code": "MOONBASE",
+                "note_desc": "Escribe MOONBASE en el compartimento morado para ver el mapa lunar del Sector 04.",
+            },
+            {
+                "id": "code_watertree",
+                "tab": "#9 Water",
+                "title": "Nivel 9: Señal Final (9 letras repetibles + 5 señuelos)",
+                "bank_title": "💧 LETRAS REFRIGERANTES (clic para colocar — repetibles)",
+                "target": ["W", "A", "T", "E", "R", "T", "R", "E", "E"],
+                "allow_repeat": True,
+                "decoy_groups": [(["H", "2", "O", "I", "C", "L", "N", "S", "P"], 5)],
+                "reward": 60,
+                "hints": [
+                    "🔍 Pista 1/2: Un árbol hecho de agua en inglés (2 palabras pegadas: 5 letras + 4 letras).",
+                    "🔍 Pista 2/2: Solo usa 5 letras distintas (W, A, T, E, R); las últimas 2 letras son iguales ('E').",
+                ],
+                "note_title": "📜 NOTA #09 — CÓDIGO WATERTREE",
+                "note_code": "WATERTREE",
+                "note_desc": "Escribe WATERTREE en el compartimento morado para enfriar el núcleo IA con agua.",
+            },
         ]
 
     def open_rasectfinder_notes_popup(self):
@@ -8257,7 +8490,7 @@ class MiniMartesPet:
         dw.overrideredirect(True)
         dw.config(bg="#ffd54f")
 
-        pw, ph = 474, 608
+        pw, ph = 492, 608
         px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
         py = max(10, int(self.pos_y - ph - 10))
         dw.geometry(f"{pw}x{ph}+{px}+{py}")
@@ -8575,7 +8808,7 @@ class MiniMartesPet:
             for ch in grid_f.winfo_children():
                 ch.destroy()
             st["tile_labels"] = []
-            tile_w = 3 if slots >= 7 else 5
+            tile_w = 2 if slots >= 9 else (3 if slots >= 7 else 5)
             for r in range(MAX_ATTEMPTS):
                 row_f = tk.Frame(grid_f, bg=theme["input_bg"])
                 row_f.pack(fill=tk.X, pady=2)
@@ -8628,10 +8861,10 @@ class MiniMartesPet:
             _refresh_bank_buttons()
             _render_note_card()
 
-        # Disponer pestañas de niveles en filas de hasta 4 botones para que nunca se aprieten
+        # Disponer pestañas de niveles en filas de hasta 5 botones (9 niveles = 5 + 4 en 2 filas limpias)
         tab_row_frames = []
         for idx, lv in enumerate(LEVELS):
-            row_i = idx // 4
+            row_i = idx // 5
             if row_i >= len(tab_row_frames):
                 rf = tk.Frame(tabs_row, bg=theme["bg"])
                 rf.pack(fill=tk.X, pady=(0, 2))
@@ -9337,7 +9570,7 @@ class MiniMartesPet:
         def _update_codes_counter():
             d_c = self._load_economy_data()
             found = self._ensure_satellite_fleet(d_c).get("radio_codes_found", [])
-            return f"({len(found)}/7)"
+            return f"({len(found)}/8)"
 
         def open_secret_compartment(animate=True):
             if r_state["unlocked"] and radio_cv.itemcget(code_win_id, "state") == "normal":
@@ -9649,6 +9882,13 @@ class MiniMartesPet:
                 msg_lbl.config(text=f"☄️ METEORRAIN activado! ¡Atrapa los meteoritos! {_update_codes_counter()}", fg="#ff9e44")
                 code_var.set("")
                 self.open_meteorrain_minigame()
+            elif code == "WATERTREE":
+                if "WATERTREE" not in found:
+                    found.append("WATERTREE")
+                    self._save_economy_data(d_k)
+                msg_lbl.config(text=f"💧🌳 WATERTREE activado! Enfriando el núcleo IA... {_update_codes_counter()}", fg="#58d5ff")
+                code_var.set("")
+                self.open_watertree_window()
             else:
                 msg_lbl.config(text=f"❌ Código '{code}' sin respuesta en la frecuencia.", fg="#ff7b72")
 
@@ -9813,6 +10053,9 @@ class MiniMartesPet:
         tk.Button(r_v13_d, text="☄️ METEORRAIN", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#ff9e44",
                   bd=1, relief="solid", cursor="hand2", pady=2,
                   command=lambda: self.open_meteorrain_minigame()).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+        tk.Button(r_v13_d, text="💧 WATERTREE", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#58d5ff",
+                  bd=1, relief="solid", cursor="hand2", pady=2,
+                  command=lambda: self.open_watertree_window()).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
 
         leak_lbl = tk.Label(
             sec2c, text=f"👀 SIMULAR LEAK: v{self._get_effective_version()}",
