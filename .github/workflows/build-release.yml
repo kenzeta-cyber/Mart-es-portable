@@ -1,0 +1,68 @@
+name: Build Martes Windows EXE & Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.2.6)'
+        required: true
+      title:
+        description: 'Release title'
+        required: true
+      notes:
+        description: 'Release notes'
+        required: true
+      prerelease:
+        description: 'Mark as pre-release'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Compile Martes.exe
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed `
+            --name Martes `
+            --icon assets/martes.ico `
+            --add-data "assets;assets" `
+            mini_martes.py
+
+      - name: Package Martes-Mini-Portable.zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path portable_pkg | Out-Null
+          Copy-Item dist/Martes.exe portable_pkg/Martes.exe
+          Copy-Item LEEME.txt portable_pkg/LEEME.txt -ErrorAction SilentlyContinue
+          Compress-Archive -Path portable_pkg/* -DestinationPath Martes-Mini-Portable.zip -Force
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $pre = if ("${{ inputs.prerelease }}" -eq "true") { "--prerelease" } else { "" }
+          gh release view "${{ inputs.tag }}" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py --clobber
+          } else {
+            if ($pre -ne "") {
+              gh release create "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py --title "${{ inputs.title }}" --notes "${{ inputs.notes }}" --prerelease
+            } else {
+              gh release create "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py --title "${{ inputs.title }}" --notes "${{ inputs.notes }}"
+            }
+          }
