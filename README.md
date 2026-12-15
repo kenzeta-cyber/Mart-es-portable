@@ -1,76 +1,96 @@
-# 🪐 Martes Mini - Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.3.0`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
-¡Compañero de escritorio en Pixel Art 100% local, ligero (<25 MB RAM), interactivo y sin necesidad de instalación!
+¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
 
-## ✨ Características Principales
+## ✨ Novedades de la `v1.3.0` (Expansiones del Satélite & Radio Espacial)
 
-- **🎮 100% Plug-and-Play**: Descarga `Martes.exe` y ábrelo directamente. No requiere instalar Python, librerías ni configuraciones complicadas.
-- **🔄 Auto-Actualizaciones Integradas**: Martes verifica automáticamente si hay nuevas versiones publicadas en este repositorio de GitHub y se actualiza con un solo clic.
-- **🤸 Acrobacias & Salto Mortal**: ¡Martes sabe hacer un **Backflip (Mortal 360°)** con físicas parabólicas fluidas! Haz doble clic en él o pídeselo en el chat.
-- **🎨 3 Paletas de Color Clásicas**:
+- **🛰️ Expansiones Modulares del Satélite**: Mejora tu flota orbital en el Hangar de Expansiones con nuevos módulos interactivos:
+  - **📻 Radio Espacial (Antena Largo Alcance)**: Radio pixel art interactiva con dial, perilla, 4 emisoras FM espaciales... y rumores de frecuencias ocultas para quienes sepan descifrarlas.
+  - **🔐 RASECTFINDER**: Minijuego de descifrado de señales (Nivel 0 + 8 niveles) con libreta de notas guardadas para revelar secretos de la radio.
+  - **🔭 Telescopio Orbital**: Ventana interactiva en pixel art para explorar el espacio y descubrir objetos celestes.
+  - **📷 Cámara Óptica**: Toma fotos directas del espacio para tu Álbum de Fotos Espaciales.
+  - **🧲 Imán Espacial + 🦾 Recolector & Cohete**: Sinergia de minijuego magnético para atraer chatarra valiosa y recuperarla en cohete.
+  - **☀️ Paneles Solares Pro**: Activa el **Avance Rápido (Turbo)** en órbita y el estilo opcional de **Paneles Solares Rojos**.
+- **📂 Menú del Satélite Reorganizado**: Acceso rápido a la Radio, Fotos Espaciales, Expansiones y Módulos, Taller/Flota y Control de Órbita.
+
+---
+
+## 🌟 Características Completas
+
+- **🎮 100% Plug-and-Play**: Descarga `Martes.exe` y ábrelo directamente. No requiere instalar Python ni dependencias.
+- **🔄 Auto-Actualizaciones Integradas**: Martes revisa automáticamente si hay nuevas versiones en este repositorio y se actualiza con un clic.
+- **🎨 4 Paletas Oficiales de Color**:
   - 🪐 **Marte Ámbar (Terracota)**
   - 🟩 **Verde Clásico (Retro Game Boy)**
   - ✨ **Cyberpunk (Oro & Oliva)**
-- **👀 Estados de Vida Autónomos**:
-  - **Seguimiento del cursor**: Martes orienta su mirada (arriba, abajo, izquierda, derecha, centro) hacia donde mueves el ratón.
-  - **Parpadeo natural**: Frecuencia y duración orgánica.
-  - **Modo Siesta**: Si estás inactivo, cerrará sus ojos (`v v`) y comenzará a flotar con letreros `Zzz`.
-  - **Alerta / Sorpresa (`!`)**: Con el atajo global `Ctrl + Alt + M` se teletransporta directo a donde tengas el ratón.
-  - **Paseo libre**: Camina aleatoriamente explorando tu pantalla.
+  - ❄️ **Hielo Glaciar (Ice Blue)**
+- **🤸 Acrobacias, Trucos y Trajes Equipables**:
+  - **Backflip 360°**, **Doble Backflip**, **Globo flotante**, **Baile**, **Burbujas** y **Dados**.
+  - Trajes desbloqueables con animaciones exclusivas (*Pijama Estelar* y *Casco de Calabaza*).
+- **🌱 Jardín, Economía, Logros y Estadísticas**:
+  - Gana **Mart-Coins**, compra semillas y decoraciones en la Tienda de Escritorio, cuida las necesidades de Martes, desbloquea **Logros** y revisa tus **Estadísticas**.
+- **🛰️ Taller del Satélite y Fotos Espaciales**:
+  - Construye tu satélite en 4 fases (Soldadura, Paneles Solares, Antena con Duck OS y Defensa del Núcleo IA), lánzalo a órbita y reconstruye fotos espaciales (Bloques 3×3 o Escáner 4×4) para tu Álbum.
+- **🕹️ Minijuegos Integrados**: Simón, Aplasta Bugs, Bop-It, Minijuego del Imán, RASECTFINDER y más.
 - **🧠 Inteligencia Artificial**:
-  - **Modo Autónomo Offline**: Cuenta con su propio motor de personalidad para chistes, conversación y control de estados sin conexión.
-  - **Conexión Opcional con Ollama**: Si ejecutas Ollama en tu PC con el modelo `mart-es`, Martes responderá cualquier pregunta técnica o de programación con IA generativa.
+  - **Modo Autónomo Offline**: Motor de personalidad propio con conversación, chistes y control de estados sin conexión.
+  - **Conexión Opcional con Ollama / Cerebro Online**: Conéctalo con Ollama (`mart-es:latest`) o un servidor remoto para respuestas de IA generativa.
 
 ---
 
 ## 🚀 Cómo Empezar
 
-### Opción 1: Ejecutable Portable (Recomendado)
-1. Ve a la sección de **[Releases](https://github.com/kenzeta-cyber/mart-es-portable/releases)**.
-2. Descarga `Martes.exe` o `Martes-Mini-Portable.zip`.
+### Opción 1: Ejecutable Portable (Recomendado para Windows)
+1. Ve a la sección de **[Releases](https://github.com/kenzeta-cyber/Mart-es-portable/releases)**.
+2. Descarga **`Martes.exe`** o **`Martes-Mini-Portable.zip`** de la última versión.
 3. Haz doble clic en `Martes.exe`... ¡y listo!
 
 ### Opción 2: Desde el Código Fuente (Python)
-Requisitos: Python 3.10 o superior (solo requiere Tkinter, incluido por defecto en Python en Windows).
+Requisitos: Python 3.10 o superior (solo usa Tkinter, incluido en Python).
 ```bash
 python mini_martes.py
 ```
 
 ---
 
-## 🎮 Controles
+## 🎮 Controles Básicos
 
 | Acción | Control |
 |---|---|
-| **Mover a Martes** | Clic izquierdo y arrastrar |
-| **Hablar con él** | Clic izquierdo |
+| **Mover a Martes / Satélite** | Clic izquierdo y arrastrar |
+| **Hablar con Martes** | Clic izquierdo |
 | **Salto Mortal 360° (Backflip)** | Doble clic izquierdo |
-| **Menú contextual** | Clic derecho sobre Martes |
+| **Menú contextual (Martes / Satélite)** | Clic derecho |
 | **Teletransportar al ratón** | `Ctrl` + `Alt` + `M` |
+
+---
+
+## 📜 Historial de Versiones Destacadas
+
+- **`v1.3.0`**: Expansiones interactivas del satélite (Radio Espacial, RASECTFINDER, Telescopio, Cámara, Imán + Recolector, Paneles Solares Pro) y menú del satélite reorganizado.
+- **`v1.2.6` – `v1.2.9`**: Leaks progresivas rumbo a `v1.3.0`.
+- **`v1.2.5`**: Fotos Espaciales (Bloques 3×3 y Escáner 4×4) + Álbum de Fotos.
+- **`v1.2.0` – `v1.2.3`**: Construcción del Satélite en 4 fases, Mascota Virtual, Estadísticas, Logros y Menú Rápido.
+- **`v1.0.0` – `v1.1.x`**: Lanzamiento inicial, 4 paletas, economía, jardín, trajes y minijuegos clásicos.
 
 ---
 
 ## 📦 Estructura del Proyecto
 
 ```text
-├── assets/                  # Sprites pixel art de todas las paletas e icono oficial
-│   ├── app_icon.png
-│   ├── martes.ico
-│   ├── verde_*.png
-│   ├── marte_*.png
-│   └── cyber_*.png
-├── mini_martes.py           # Código fuente de Martes Mini con motor de estados
+├── assets/                  # 456 sprites pixel art (4 paletas, satélite, radio e iconos)
+├── mini_martes.py           # Código fuente principal de Martes Mini
 ├── version.json             # Manifiesto de versiones para el auto-updater
 ├── Iniciar_Martes.bat       # Lanzador alternativo por consola/script
-├── LEEME.txt                # Instrucciones para el usuario final
-└── README.md                # Esta guía del repositorio
+├── LEEME.txt                # Instrucciones rápidas para el usuario final
+└── README.md                # Guía principal del repositorio
 ```
 
 ---
 
 ## 📄 Licencia
-Proyecto desarrollado con ❤️ para la comunidad de desarrolladores y amantes del Pixel Art.
+Proyecto desarrollado con ❤️ para los amantes del Pixel Art y las mascotas de escritorio.
