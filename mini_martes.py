@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.2.7"
+APP_VERSION = "1.2.8"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -8102,6 +8102,40 @@ class MiniMartesPet:
                 "note_code": "EXTREMELEAK7",
                 "note_desc": "Escribe EXTREMELEAK7 en el compartimento morado para decodificar el plano secreto (7%).",
             },
+            {
+                "id": "code_duckos99",
+                "tab": "#6 DuckOS",
+                "title": "Nivel 6: Código #04 (8 caracteres repetibles + 3 señuelos)",
+                "bank_title": "🦆 CARACTERES INTERCEPTADOS (clic para colocar — repetibles)",
+                "target": ["D", "U", "C", "K", "O", "S", "9", "9"],
+                "allow_repeat": True,
+                "decoy_groups": [(["0", "8", "X", "E", "A", "7", "B", "P"], 3)],
+                "reward": 45,
+                "hints": [
+                    "🔍 Pista 1/2: Es el sistema operativo del pato + su número de versión (2 dígitos iguales).",
+                    "🔍 Pista 2/2: Empieza por 'DUCK' y termina con el mismo dígito repetido dos veces.",
+                ],
+                "note_title": "📜 NOTA #06 — CÓDIGO DUCKOS99",
+                "note_code": "DUCKOS99",
+                "note_desc": "Escribe DUCKOS99 en el compartimento morado para activar el pantallazo azul retro.",
+            },
+            {
+                "id": "code_ghostsat",
+                "tab": "#7 Ghost",
+                "title": "Nivel 7: Señal Fantasma (8 letras repetibles + 4 señuelos)",
+                "bank_title": "👻 LETRAS DEL RADAR (clic para colocar — repetibles)",
+                "target": ["G", "H", "O", "S", "T", "S", "A", "T"],
+                "allow_repeat": True,
+                "decoy_groups": [(["R", "E", "N", "M", "X", "L", "P", "I"], 4)],
+                "reward": 55,
+                "hints": [
+                    "🔍 Pista 1/2: Un satélite fantasma en inglés (2 palabras pegadas: 5 letras + 3 letras).",
+                    "🔍 Pista 2/2: Las letras 'S' y 'T' aparecen dos veces; empieza por 'G' y acaba en 'SAT'.",
+                ],
+                "note_title": "📜 NOTA #07 — LEAK GHOSTSAT",
+                "note_code": "GHOSTSAT",
+                "note_desc": "Escribe GHOSTSAT en el compartimento morado para abrir el radar del satélite fantasma.",
+            },
         ]
 
     def open_rasectfinder_notes_popup(self):
@@ -8223,7 +8257,7 @@ class MiniMartesPet:
         dw.overrideredirect(True)
         dw.config(bg="#ffd54f")
 
-        pw, ph = 474, 578
+        pw, ph = 474, 608
         px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
         py = max(10, int(self.pos_y - ph - 10))
         dw.geometry(f"{pw}x{ph}+{px}+{py}")
@@ -8541,6 +8575,7 @@ class MiniMartesPet:
             for ch in grid_f.winfo_children():
                 ch.destroy()
             st["tile_labels"] = []
+            tile_w = 3 if slots >= 7 else 5
             for r in range(MAX_ATTEMPTS):
                 row_f = tk.Frame(grid_f, bg=theme["input_bg"])
                 row_f.pack(fill=tk.X, pady=2)
@@ -8549,7 +8584,7 @@ class MiniMartesPet:
                 row_tiles = []
                 for c in range(slots):
                     lbl = tk.Label(
-                        row_f, text="──", font=("Consolas", 9, "bold"), width=5, pady=4,
+                        row_f, text="──", font=("Consolas", 9, "bold"), width=tile_w, pady=4,
                         bg=theme["bg"], fg=theme["text"], bd=1, relief="solid", cursor="hand2"
                     )
                     lbl.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=2)
@@ -8593,11 +8628,18 @@ class MiniMartesPet:
             _refresh_bank_buttons()
             _render_note_card()
 
+        # Disponer pestañas de niveles en filas de hasta 4 botones para que nunca se aprieten
+        tab_row_frames = []
         for idx, lv in enumerate(LEVELS):
+            row_i = idx // 4
+            if row_i >= len(tab_row_frames):
+                rf = tk.Frame(tabs_row, bg=theme["bg"])
+                rf.pack(fill=tk.X, pady=(0, 2))
+                tab_row_frames.append(rf)
             tb = tk.Button(
-                tabs_row, text=lv["tab"], font=("Consolas", 7, "bold"),
+                tab_row_frames[row_i], text=lv["tab"], font=("Consolas", 7, "bold"),
                 bg=theme["input_bg"], fg=theme["text"], bd=1, relief="solid",
-                cursor="hand2", pady=3, command=lambda i=idx: load_level(i)
+                cursor="hand2", pady=2, command=lambda i=idx: load_level(i)
             )
             tb.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=2)
             tab_btns.append(tb)
