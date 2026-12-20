@@ -1,6 +1,6 @@
 {
-    "version": "1.3.0",
-    "notes": "🛰️📻 ¡Gran Actualización v1.3.0! Expansiones completas del satélite: Radio Espacial Pixel Art con 4 emisoras FM y secretos ocultos, minijuego RASECTFINDER (Nivel 0 + 8 niveles) con libreta de notas, Telescopio Orbital, Cámara Óptica, sinergia Imán + Recolector/Cohete, Paneles Solares Pro (Turbo + color Rojo) y menú del satélite reorganizado.",
-    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.3.0/Martes.exe",
+    "version": "1.3.1",
+    "notes": "🎨🛠️ ¡Parche gráfico v1.3.1! Se corrigió el error de paleta más oscura en Marte, Cyber y Hielo que afectaba a los sprites de Martes, trajes y props desde el Pijama en adelante (174 PNGs restaurados a sus colores originales). Verde, los sprites clásicos y la Radio se mantienen intactos.",
+    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.3.1/Martes.exe",
     "online_brain_url": ""
 }
