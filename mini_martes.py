@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.3.1"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub

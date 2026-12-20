@@ -1,10 +1,13 @@
-# 🪐 Martes Mini (`v1.3.0`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.3.1`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
 ¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
+
+## 🛠️ Parche `v1.3.1` (Corrección Gráfica)
+- Se corrigió un error de paleta más oscura que afectaba a **Marte**, **Cyber** y **Hielo** en los sprites de Martes, trajes y props agregados desde el Pijama en adelante (174 PNGs restaurados a sus colores originales).
 
 ## ✨ Novedades de la `v1.3.0` (Expansiones del Satélite & Radio Espacial)
 
@@ -71,6 +74,7 @@ python mini_martes.py
 
 ## 📜 Historial de Versiones Destacadas
 
+- **`v1.3.1`**: Corrección de paleta gráfica en **Marte**, **Cyber** y **Hielo** para todos los sprites desde el Pijama en adelante (174 PNGs restaurados).
 - **`v1.3.0`**: Expansiones interactivas del satélite (Radio Espacial, RASECTFINDER, Telescopio, Cámara, Imán + Recolector, Paneles Solares Pro) y menú del satélite reorganizado.
 - **`v1.2.6` – `v1.2.9`**: Leaks progresivas rumbo a `v1.3.0`.
 - **`v1.2.5`**: Fotos Espaciales (Bloques 3×3 y Escáner 4×4) + Álbum de Fotos.
