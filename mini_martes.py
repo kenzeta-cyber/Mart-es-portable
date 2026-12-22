@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.3.1"
+APP_VERSION = "1.3.2"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -8213,8 +8213,111 @@ class MiniMartesPet:
         wt.bind("<Escape>", lambda e: wt.destroy())
         wt.focus_force()
 
+    def open_sectstore_window(self, first_time=False):
+        """🛍️ Código secreto SECTSTORE: llave anticipada de la futura Tienda Secreta (v1.3.5) — en v1.3.2 otorga +50 🪙."""
+        if hasattr(self, "sectstore_win") and self.sectstore_win and self.sectstore_win.winfo_exists():
+            try:
+                self.sectstore_win.destroy()
+            except Exception:
+                pass
+
+        sw = tk.Toplevel(self.root)
+        self.sectstore_win = sw
+        sw.title("SECTSTORE - Llave de Tienda Secreta")
+        sw.attributes("-topmost", True)
+        sw.overrideredirect(True)
+        sw.config(bg="#cb97a9")
+
+        pw, ph = 396, 326
+        px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
+        py = max(10, int(self.pos_y - ph - 10))
+        sw.geometry(f"{pw}x{ph}+{px}+{py}")
+
+        def start_drag(e):
+            sw._dx, sw._dy = e.x, e.y
+        def do_drag(e):
+            sw.geometry(f"+{sw.winfo_x() + e.x - sw._dx}+{sw.winfo_y() + e.y - sw._dy}")
+
+        inner = tk.Frame(sw, bg="#170a24")
+        inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+        top_f = tk.Frame(inner, bg="#170a24")
+        top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
+        tl = tk.Label(top_f, text="🛍️🔐 SECTSTORE — TIENDA SECRETA", font=("Consolas", 8, "bold"),
+                      fg="#ffd54f", bg="#170a24")
+        tl.pack(side=tk.LEFT)
+        for w_d in (top_f, tl):
+            w_d.bind("<Button-1>", start_drag)
+            w_d.bind("<B1-Motion>", do_drag)
+        cb = tk.Label(top_f, text="✕", font=("Consolas", 11, "bold"), fg="#cb97a9", bg="#170a24", cursor="hand2")
+        cb.pack(side=tk.RIGHT)
+        cb.bind("<Button-1>", lambda e: sw.destroy())
+
+        cw, ch = 372, 162
+        cv = tk.Canvas(inner, width=cw, height=ch, bg="#0d0517", highlightthickness=1, highlightbackground="#6e268c")
+        cv.pack(padx=10, pady=(0, 6))
+
+        # Toldo pixel art morado/dorado de la tienda secreta
+        for i in range(12):
+            col_aw = "#6e268c" if i % 2 == 0 else "#cb97a9"
+            cv.create_rectangle(18 + i * 28, 18, 46 + i * 28, 38, fill=col_aw, outline="#1f072f", width=1)
+        cv.create_rectangle(18, 38, 354, 44, fill="#ffd54f", outline="")
+
+        # Estanterías en construcción / cajas misteriosas
+        cv.create_rectangle(28, 52, 344, 146, fill="#1f0c33", outline="#48265f", width=2)
+        for sx in (52, 152, 252):
+            cv.create_rectangle(sx, 72, sx + 68, 126, fill="#2b1244", outline="#ffd54f", width=1)
+            cv.create_text(sx + 34, 92, text="?", font=("Consolas", 18, "bold"), fill="#ffd54f")
+            cv.create_text(sx + 34, 114, text="PRONTO", font=("Consolas", 6, "bold"), fill="#cb97a9")
+
+        badge_bg = cv.create_rectangle(96, 130, 276, 152, fill="#170a24", outline="#58ff8a", width=1)
+        badge_txt = cv.create_text(
+            186, 141,
+            text="🔑 LLAVE GUARDADA (v1.3.5)",
+            font=("Consolas", 7, "bold"), fill="#58ff8a"
+        )
+
+        reward_txt = (
+            "🎉 ¡Código SECTSTORE descifrado! Recibiste +50 🪙.\n"
+            "Tu llave de la Tienda Secreta quedó guardada para la actualización v1.3.5."
+            if first_time else
+            "🔑 Ya tienes la llave de la Tienda Secreta guardada (+50 🪙 ya cobrados).\n"
+            "La nueva sección secreta abrirá sus puertas en la v1.3.5."
+        )
+        msg_lbl = tk.Label(
+            inner, text=reward_txt,
+            font=("Consolas", 7), fg="#f7e7ff", bg="#241038",
+            bd=1, relief="solid", padx=8, pady=6, wraplength=360, justify=tk.LEFT, anchor="w"
+        )
+        msg_lbl.pack(fill=tk.X, padx=10, pady=(0, 6))
+
+        tk.Label(
+            inner, text="🚧 Inventario secreto en preparación rumbo a v1.3.5...",
+            font=("Consolas", 7, "bold"), fg="#ffd54f", bg="#170a24"
+        ).pack(anchor="w", padx=12, pady=(0, 4))
+
+        tk.Button(
+            inner, text="Cerrar", font=("Consolas", 8, "bold"),
+            bg="#ffd54f", fg="#000000", bd=0, cursor="hand2", padx=12, pady=4,
+            command=sw.destroy
+        ).pack(anchor="e", padx=10, pady=(0, 8))
+
+        s_st = {"tick": 0}
+        def anim_store():
+            if not sw.winfo_exists() or not cv.winfo_exists():
+                return
+            s_st["tick"] += 1
+            on = (s_st["tick"] % 2 == 0)
+            cv.itemconfig(badge_bg, outline="#58ff8a" if on else "#ffd54f")
+            cv.itemconfig(badge_txt, fill="#58ff8a" if on else "#ffd54f")
+            sw.after(480, anim_store)
+
+        anim_store()
+        sw.bind("<Escape>", lambda e: sw.destroy())
+        sw.focus_force()
+
     def _get_rasectfinder_levels(self):
-        """Catálogo modular de niveles para RASECTFINDER (Antena v1.3.0): Nivel 0 (Desbloqueador) + Niveles 1–8 (Códigos)."""
+        """Catálogo modular de niveles para RASECTFINDER (Antena v1.3.x): Nivel 0 (Desbloqueador) + Niveles 1–9 (Códigos)."""
         return [
             {
                 "id": "radio_unlocker",
@@ -8355,7 +8458,7 @@ class MiniMartesPet:
             {
                 "id": "code_watertree",
                 "tab": "#8 Water",
-                "title": "Nivel 8: Código #08 — Final (9 letras repetibles + 5 señuelos)",
+                "title": "Nivel 8: Código #08 — Agua (9 letras repetibles + 5 señuelos)",
                 "bank_title": "💧 LETRAS REFRIGERANTES (clic para colocar — repetibles)",
                 "target": ["W", "A", "T", "E", "R", "T", "R", "E", "E"],
                 "allow_repeat": True,
@@ -8368,6 +8471,23 @@ class MiniMartesPet:
                 "note_title": "📜 NOTA #08 — CÓDIGO WATERTREE",
                 "note_code": "WATERTREE",
                 "note_desc": "Escribe WATERTREE en el compartimento morado para enfriar el núcleo IA con agua.",
+            },
+            {
+                "id": "code_sectstore",
+                "tab": "#9 Store",
+                "title": "Nivel 9: Código #09 — Tienda (9 letras repetibles + 4 señuelos)",
+                "bank_title": "🛍️ CLAVES DE TIENDA (clic para colocar — repetibles)",
+                "target": ["S", "E", "C", "T", "S", "T", "O", "R", "E"],
+                "allow_repeat": True,
+                "decoy_groups": [(["A", "M", "P", "L", "N", "K", "U", "D"], 4)],
+                "reward": 50,
+                "hints": [
+                    "🔍 Pista 1/2: Una tienda secreta abreviada (SECT + STORE, 9 letras en total).",
+                    "🔍 Pista 2/2: Empieza por 'S', termina en 'STORE' y repite S, E y T.",
+                ],
+                "note_title": "📜 NOTA #09 — CÓDIGO SECTSTORE",
+                "note_code": "SECTSTORE",
+                "note_desc": "Escribe SECTSTORE en el compartimento morado (+50 🪙 y llave de la Tienda Secreta v1.3.5).",
             },
         ]
 
@@ -8861,7 +8981,7 @@ class MiniMartesPet:
             _refresh_bank_buttons()
             _render_note_card()
 
-        # Disponer pestañas de niveles en filas de hasta 5 botones (9 niveles = 5 + 4 en 2 filas limpias)
+        # Disponer pestañas de niveles en filas de hasta 5 botones (10 niveles = 5 + 5 en 2 filas limpias)
         tab_row_frames = []
         for idx, lv in enumerate(LEVELS):
             row_i = idx // 5
@@ -9570,7 +9690,7 @@ class MiniMartesPet:
         def _update_codes_counter():
             d_c = self._load_economy_data()
             found = self._ensure_satellite_fleet(d_c).get("radio_codes_found", [])
-            return f"({len(found)}/8)"
+            return f"({len(found)}/9)"
 
         def open_secret_compartment(animate=True):
             if r_state["unlocked"] and radio_cv.itemcget(code_win_id, "state") == "normal":
@@ -9889,6 +10009,33 @@ class MiniMartesPet:
                 msg_lbl.config(text=f"💧🌳 WATERTREE activado! Enfriando el núcleo IA... {_update_codes_counter()}", fg="#58d5ff")
                 code_var.set("")
                 self.open_watertree_window()
+            elif code == "SECTSTORE":
+                first_time = (not s_k.get("sectstore_unlocked")) and ("SECTSTORE" not in found)
+                dirty = False
+                if first_time:
+                    d_k["mart_coins"] = d_k.get("mart_coins", 0) + 50
+                    self._inc_stat("coins_earned", 50, d_k)
+                    dirty = True
+                if not s_k.get("sectstore_unlocked"):
+                    s_k["sectstore_unlocked"] = True
+                    dirty = True
+                if "SECTSTORE" not in found:
+                    found.append("SECTSTORE")
+                    dirty = True
+                if dirty:
+                    self._save_economy_data(d_k)
+                if first_time:
+                    msg_lbl.config(
+                        text=f"🛍️ SECTSTORE aceptado! +50 🪙 y llave v1.3.5 {_update_codes_counter()}",
+                        fg="#cb97a9"
+                    )
+                else:
+                    msg_lbl.config(
+                        text=f"🛍️ SECTSTORE ya desbloqueado (llave v1.3.5 lista) {_update_codes_counter()}",
+                        fg="#cb97a9"
+                    )
+                code_var.set("")
+                self.open_sectstore_window(first_time=first_time)
             else:
                 msg_lbl.config(text=f"❌ Código '{code}' sin respuesta en la frecuencia.", fg="#ff7b72")
 
@@ -9944,7 +10091,7 @@ class MiniMartesPet:
         dw.overrideredirect(True)
         dw.config(bg="#ff7b72")
 
-        pw, ph = 340, 674
+        pw, ph = 340, 698
         px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
         py = max(10, int(self.pos_y - ph - 10))
         dw.geometry(f"{pw}x{ph}+{px}+{py}")
@@ -10056,6 +10203,11 @@ class MiniMartesPet:
         tk.Button(r_v13_d, text="💧 WATERTREE", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#58d5ff",
                   bd=1, relief="solid", cursor="hand2", pady=2,
                   command=lambda: self.open_watertree_window()).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+        r_v13_e = tk.Frame(sec2c, bg=theme["input_bg"])
+        r_v13_e.pack(fill=tk.X, padx=6, pady=(0, 3))
+        tk.Button(r_v13_e, text="🛍️ SECTSTORE (v1.3.2)", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#cb97a9",
+                  bd=1, relief="solid", cursor="hand2", pady=2,
+                  command=lambda: self.open_sectstore_window(first_time=True)).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
 
         leak_lbl = tk.Label(
             sec2c, text=f"👀 SIMULAR LEAK: v{self._get_effective_version()}",
