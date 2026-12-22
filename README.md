@@ -1,10 +1,14 @@
-# 🪐 Martes Mini (`v1.3.2`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.3.3`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
 ¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
+
+## ✨ Novedades `v1.3.3` (Nueva Señal #10 en RASECTFINDER)
+- **🔐 Nuevo nivel en RASECTFINDER (`#10 Buddy`)**: Ahora con **11 niveles en total** (`#0`–`#10`), organizados en 2 filas compactas (6 + 5).
+- **📻 Nuevo código secreto en la Radio Espacial (`X/10`)**: Descifrarlo otorga **`+50 🪙`** y deja preparada una camita especial rumbo a la `v1.3.5`.
 
 ## ✨ Novedades `v1.3.2` (Nueva Señal en RASECTFINDER)
 - **🔐 Nuevo nivel en RASECTFINDER (`#9 Store`)**: Ahora con **10 niveles en total** (`#0`–`#9`), organizados en 2 filas simétricas de 5 pestañas.
@@ -78,6 +82,7 @@ python mini_martes.py
 
 ## 📜 Historial de Versiones Destacadas
 
+- **`v1.3.3`**: Nuevo nivel en **RASECTFINDER** (`#10 Buddy`, 11 niveles en 2 filas 6+5) y nuevo código secreto en la Radio Espacial (`X/10`, `+50 🪙` y camita anticipada).
 - **`v1.3.2`**: Nuevo nivel en **RASECTFINDER** (`#9 Store`, 10 niveles en 2 filas de 5 pestañas) y nuevo código secreto en la Radio Espacial (`X/9`, `+50 🪙` y llave anticipada).
 - **`v1.3.1`**: Corrección de paleta gráfica en **Marte**, **Cyber** y **Hielo** para todos los sprites desde el Pijama en adelante (174 PNGs restaurados).
 - **`v1.3.0`**: Expansiones interactivas del satélite (Radio Espacial, RASECTFINDER, Telescopio, Cámara, Imán + Recolector, Paneles Solares Pro) y menú del satélite reorganizado.

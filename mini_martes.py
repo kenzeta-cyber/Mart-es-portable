@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.3.2"
+APP_VERSION = "1.3.3"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -8316,8 +8316,115 @@ class MiniMartesPet:
         sw.bind("<Escape>", lambda e: sw.destroy())
         sw.focus_force()
 
+    def open_cozybuddy_window(self, first_time=False):
+        """🧸 Código secreto COZYBUDDY: camita anticipada del futuro Modo Peluche Acompañante (v1.3.5) — en v1.3.3 otorga +50 🪙."""
+        if hasattr(self, "cozybuddy_win") and self.cozybuddy_win and self.cozybuddy_win.winfo_exists():
+            try:
+                self.cozybuddy_win.destroy()
+            except Exception:
+                pass
+
+        bw = tk.Toplevel(self.root)
+        self.cozybuddy_win = bw
+        bw.title("COZYBUDDY - Camita del Peluche")
+        bw.attributes("-topmost", True)
+        bw.overrideredirect(True)
+        bw.config(bg="#ffd54f")
+
+        pw, ph = 396, 326
+        px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
+        py = max(10, int(self.pos_y - ph - 10))
+        bw.geometry(f"{pw}x{ph}+{px}+{py}")
+
+        def start_drag(e):
+            bw._dx, bw._dy = e.x, e.y
+        def do_drag(e):
+            bw.geometry(f"+{bw.winfo_x() + e.x - bw._dx}+{bw.winfo_y() + e.y - bw._dy}")
+
+        inner = tk.Frame(bw, bg="#1e1424")
+        inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+        top_f = tk.Frame(inner, bg="#1e1424")
+        top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
+        tl = tk.Label(top_f, text="🧸🛏️ COZYBUDDY — CAMITA DEL PELUCHE", font=("Consolas", 8, "bold"),
+                      fg="#ffd54f", bg="#1e1424")
+        tl.pack(side=tk.LEFT)
+        for w_d in (top_f, tl):
+            w_d.bind("<Button-1>", start_drag)
+            w_d.bind("<B1-Motion>", do_drag)
+        cb = tk.Label(top_f, text="✕", font=("Consolas", 11, "bold"), fg="#cb97a9", bg="#1e1424", cursor="hand2")
+        cb.pack(side=tk.RIGHT)
+        cb.bind("<Button-1>", lambda e: bw.destroy())
+
+        cw, ch = 372, 162
+        cv = tk.Canvas(inner, width=cw, height=ch, bg="#120c18", highlightthickness=1, highlightbackground="#b87d4b")
+        cv.pack(padx=10, pady=(0, 6))
+
+        # Estrellitas suaves de fondo
+        for sx, sy in ((32, 24), (78, 38), (298, 28), (336, 46), (144, 22), (242, 34)):
+            cv.create_rectangle(sx, sy, sx + 3, sy + 3, fill="#ffd54f", outline="")
+
+        # Camita de peluche pixel art (base de madera + cojín acogedor + almohada + mantita)
+        cv.create_rectangle(74, 108, 298, 122, fill="#6b4423", outline="#3d2410", width=2)   # base
+        cv.create_rectangle(82, 92, 290, 110, fill="#d68e49", outline="#3d2410", width=2)    # borde cojín
+        cv.create_rectangle(94, 82, 278, 102, fill="#f7e7c6", outline="#b87d4b", width=1)    # interior mullido
+        # Almohada izquierda
+        cv.create_rectangle(100, 68, 152, 94, fill="#fff2dc", outline="#cb97a9", width=2)
+        # Mantita derecha (color cálido azul cielo/rosa)
+        cv.create_rectangle(166, 78, 274, 104, fill="#61a5c2", outline="#2a6f97", width=2)
+        cv.create_rectangle(166, 78, 184, 104, fill="#e0f8d0", outline="#2a6f97", width=1)
+        # Silueta interrogación de tu futuro peluche
+        cv.create_text(216, 62, text="?", font=("Consolas", 20, "bold"), fill="#ffd54f")
+        zzz_id = cv.create_text(262, 46, text="Zzz", font=("Consolas", 9, "bold"), fill="#96d2eb")
+
+        badge_bg = cv.create_rectangle(86, 130, 286, 152, fill="#1e1424", outline="#58ff8a", width=1)
+        badge_txt = cv.create_text(
+            186, 141,
+            text="🛏️ CAMITA GUARDADA (v1.3.5)",
+            font=("Consolas", 7, "bold"), fill="#58ff8a"
+        )
+
+        reward_txt = (
+            "🎉 ¡Código COZYBUDDY descifrado! Recibiste +50 🪙.\n"
+            "La camita de tu peluche quedó lista para el Modo Peluche Acompañante en v1.3.5."
+            if first_time else
+            "🛏️ Ya tienes la camita del peluche guardada (+50 🪙 ya cobrados).\n"
+            "Podrás poner cualquier imagen como compañero en la v1.3.5."
+        )
+        tk.Label(
+            inner, text=reward_txt,
+            font=("Consolas", 7), fg="#fff2dc", bg="#2c1d33",
+            bd=1, relief="solid", padx=8, pady=6, wraplength=360, justify=tk.LEFT, anchor="w"
+        ).pack(fill=tk.X, padx=10, pady=(0, 6))
+
+        tk.Label(
+            inner, text="🧸 Modo Peluche Acompañante en preparación rumbo a v1.3.5...",
+            font=("Consolas", 7, "bold"), fg="#ffd54f", bg="#1e1424"
+        ).pack(anchor="w", padx=12, pady=(0, 4))
+
+        tk.Button(
+            inner, text="Cerrar", font=("Consolas", 8, "bold"),
+            bg="#ffd54f", fg="#000000", bd=0, cursor="hand2", padx=12, pady=4,
+            command=bw.destroy
+        ).pack(anchor="e", padx=10, pady=(0, 8))
+
+        b_st = {"tick": 0}
+        def anim_bed():
+            if not bw.winfo_exists() or not cv.winfo_exists():
+                return
+            b_st["tick"] += 1
+            on = (b_st["tick"] % 2 == 0)
+            cv.itemconfig(badge_bg, outline="#58ff8a" if on else "#ffd54f")
+            cv.itemconfig(badge_txt, fill="#58ff8a" if on else "#ffd54f")
+            cv.move(zzz_id, 0, -3 if on else 3)
+            bw.after(520, anim_bed)
+
+        anim_bed()
+        bw.bind("<Escape>", lambda e: bw.destroy())
+        bw.focus_force()
+
     def _get_rasectfinder_levels(self):
-        """Catálogo modular de niveles para RASECTFINDER (Antena v1.3.x): Nivel 0 (Desbloqueador) + Niveles 1–9 (Códigos)."""
+        """Catálogo modular de niveles para RASECTFINDER (Antena v1.3.x): Nivel 0 (Desbloqueador) + Niveles 1–10 (Códigos)."""
         return [
             {
                 "id": "radio_unlocker",
@@ -8488,6 +8595,23 @@ class MiniMartesPet:
                 "note_title": "📜 NOTA #09 — CÓDIGO SECTSTORE",
                 "note_code": "SECTSTORE",
                 "note_desc": "Escribe SECTSTORE en el compartimento morado (+50 🪙 y llave de la Tienda Secreta v1.3.5).",
+            },
+            {
+                "id": "code_cozybuddy",
+                "tab": "#10 Buddy",
+                "title": "Nivel 10: Código #10 — Peluche (9 letras repetibles + 4 señuelos)",
+                "bank_title": "🧸 HILOS DE PELUCHE (clic para colocar — repetibles)",
+                "target": ["C", "O", "Z", "Y", "B", "U", "D", "D", "Y"],
+                "allow_repeat": True,
+                "decoy_groups": [(["A", "E", "M", "P", "S", "T", "R", "L"], 4)],
+                "reward": 50,
+                "hints": [
+                    "🔍 Pista 1/2: Un amigo acogedor en inglés (COZY + BUDDY, 9 letras en total).",
+                    "🔍 Pista 2/2: Empieza por 'C', repite 'Y' (posiciones 4 y 9) y 'D' doble antes del final.",
+                ],
+                "note_title": "📜 NOTA #10 — CÓDIGO COZYBUDDY",
+                "note_code": "COZYBUDDY",
+                "note_desc": "Escribe COZYBUDDY en el compartimento morado (+50 🪙 y camita del peluche v1.3.5).",
             },
         ]
 
@@ -8981,20 +9105,23 @@ class MiniMartesPet:
             _refresh_bank_buttons()
             _render_note_card()
 
-        # Disponer pestañas de niveles en filas de hasta 5 botones (10 niveles = 5 + 5 en 2 filas limpias)
+        # Disponer pestañas de niveles en 2 filas limpias (10 niveles = 5+5, 11+ niveles = 6 por fila)
+        per_row = 6 if len(LEVELS) > 10 else 5
+        tab_font = ("Consolas", 6, "bold") if per_row >= 6 else ("Consolas", 7, "bold")
+        tab_padx = 1 if per_row >= 6 else 2
         tab_row_frames = []
         for idx, lv in enumerate(LEVELS):
-            row_i = idx // 5
+            row_i = idx // per_row
             if row_i >= len(tab_row_frames):
                 rf = tk.Frame(tabs_row, bg=theme["bg"])
                 rf.pack(fill=tk.X, pady=(0, 2))
                 tab_row_frames.append(rf)
             tb = tk.Button(
-                tab_row_frames[row_i], text=lv["tab"], font=("Consolas", 7, "bold"),
+                tab_row_frames[row_i], text=lv["tab"], font=tab_font,
                 bg=theme["input_bg"], fg=theme["text"], bd=1, relief="solid",
-                cursor="hand2", pady=2, command=lambda i=idx: load_level(i)
+                cursor="hand2", pady=2, padx=tab_padx, command=lambda i=idx: load_level(i)
             )
-            tb.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=2)
+            tb.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=tab_padx)
             tab_btns.append(tb)
 
         tk.Button(
@@ -9690,7 +9817,7 @@ class MiniMartesPet:
         def _update_codes_counter():
             d_c = self._load_economy_data()
             found = self._ensure_satellite_fleet(d_c).get("radio_codes_found", [])
-            return f"({len(found)}/9)"
+            return f"({len(found)}/10)"
 
         def open_secret_compartment(animate=True):
             if r_state["unlocked"] and radio_cv.itemcget(code_win_id, "state") == "normal":
@@ -10036,6 +10163,33 @@ class MiniMartesPet:
                     )
                 code_var.set("")
                 self.open_sectstore_window(first_time=first_time)
+            elif code == "COZYBUDDY":
+                first_time = (not s_k.get("cozybuddy_unlocked")) and ("COZYBUDDY" not in found)
+                dirty = False
+                if first_time:
+                    d_k["mart_coins"] = d_k.get("mart_coins", 0) + 50
+                    self._inc_stat("coins_earned", 50, d_k)
+                    dirty = True
+                if not s_k.get("cozybuddy_unlocked"):
+                    s_k["cozybuddy_unlocked"] = True
+                    dirty = True
+                if "COZYBUDDY" not in found:
+                    found.append("COZYBUDDY")
+                    dirty = True
+                if dirty:
+                    self._save_economy_data(d_k)
+                if first_time:
+                    msg_lbl.config(
+                        text=f"🧸 COZYBUDDY aceptado! +50 🪙 y camita v1.3.5 {_update_codes_counter()}",
+                        fg="#ffd54f"
+                    )
+                else:
+                    msg_lbl.config(
+                        text=f"🧸 COZYBUDDY ya desbloqueado (camita v1.3.5 lista) {_update_codes_counter()}",
+                        fg="#ffd54f"
+                    )
+                code_var.set("")
+                self.open_cozybuddy_window(first_time=first_time)
             else:
                 msg_lbl.config(text=f"❌ Código '{code}' sin respuesta en la frecuencia.", fg="#ff7b72")
 
@@ -10208,6 +10362,9 @@ class MiniMartesPet:
         tk.Button(r_v13_e, text="🛍️ SECTSTORE (v1.3.2)", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#cb97a9",
                   bd=1, relief="solid", cursor="hand2", pady=2,
                   command=lambda: self.open_sectstore_window(first_time=True)).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+        tk.Button(r_v13_e, text="🧸 COZYBUDDY (v1.3.3)", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#ffd54f",
+                  bd=1, relief="solid", cursor="hand2", pady=2,
+                  command=lambda: self.open_cozybuddy_window(first_time=True)).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
 
         leak_lbl = tk.Label(
             sec2c, text=f"👀 SIMULAR LEAK: v{self._get_effective_version()}",
