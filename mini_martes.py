@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.3.3"
+APP_VERSION = "1.3.4"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -2218,21 +2218,58 @@ class MiniMartesPet:
             ("sat_3", "🛸 Flota Galáctica", "Lanza 3 satélites", "satellites_launched", 3, 100),
             ("signals_5", "📡 Cazador de Señales", "Recibe 5 señales de tus satélites", "signals_received", 5, 35),
             ("rich_200", "🪙 Magnate Marciano", "Gana 200 Mart-Coins en total", "coins_earned", 200, 50),
+            # --- Nuevos logros v1.3.4 ---
+            ("parts_1", "🔧 Mecánico Orbital", "Desbloquea tu primera expansión del satélite", "sat_parts_owned", 1, 30),
+            ("parts_all", "🛠️ Hangar Completo", "Consigue las 7 expansiones del satélite", "sat_parts_owned", 7, 100),
+            ("photos_1", "📷 Fotógrafo Cósmico", "Guarda tu primera foto espacial en el Álbum", "space_photos_count", 1, 30),
+            ("photos_5", "🌌 Astro-Coleccionista", "Reúne 5 fotos espaciales en tu Álbum", "space_photos_count", 5, 60),
+            ("radio_unlock", "🔓 Frecuencia Secreta", "Abre el compartimento secreto de la Radio Espacial", "radio_unlocked_flag", 1, 40),
+            ("codes_3", "📻 Criptógrafo Amateur", "Descubre 3 códigos secretos en la Radio", "radio_codes_count", 3, 45),
+            ("codes_all", "👑 Maestro de Códigos", "Descubre los 10 códigos secretos de la Radio", "radio_codes_count", 10, 120),
+            ("rasect_1", "🔐 Descifrador Inicial", "Resuelve tu primer nivel en RASECTFINDER", "decrypted_signals_count", 1, 35),
+            ("rasect_all", "🧠 Mente de Señales", "Completa los 11 niveles de RASECTFINDER", "decrypted_signals_count", 11, 120),
+            ("rich_1000", "💎 Leyenda de Marte", "Gana 1,000 Mart-Coins en total", "coins_earned", 1000, 100),
         ]
+
+    def _get_achievement_progress(self, data, stat_k):
+        """Obtiene el progreso actual de un logro combinando estadísticas clásicas y progreso v1.3.x."""
+        st_d = data.get("stats", {})
+        if stat_k == "sat_parts_owned":
+            sat = data.get("satellite", {})
+            return len(set(sat.get("parts", [])))
+        if stat_k == "space_photos_count":
+            sat = data.get("satellite", {})
+            return len(set(sat.get("photos", [])))
+        if stat_k == "radio_unlocked_flag":
+            sat = data.get("satellite", {})
+            return 1 if sat.get("radio_unlocked") else 0
+        if stat_k == "radio_codes_count":
+            sat = data.get("satellite", {})
+            return len(set(sat.get("radio_codes_found", [])))
+        if stat_k == "decrypted_signals_count":
+            sat = data.get("satellite", {})
+            return len(set(sat.get("decrypted_signals", [])))
+        return st_d.get(stat_k, 0)
 
     def _check_achievements(self, data=None):
         """Comprueba si se desbloqueó algún logro nuevo y entrega su recompensa."""
         own = (data is None)
         d = self._load_economy_data() if own else data
         unlocked = d.setdefault("achievements", [])
-        st_d = d.get("stats", {})
+        st_d = d.setdefault("stats", {})
         newly = []
-        for aid, title, desc, stat_k, req, reward in self._get_achievements_defs():
-            if aid not in unlocked and st_d.get(stat_k, 0) >= req:
-                unlocked.append(aid)
-                d["mart_coins"] = d.get("mart_coins", 0) + reward
-                st_d["coins_earned"] = st_d.get("coins_earned", 0) + reward
-                newly.append((title, reward))
+        # Segunda pasada si las monedas de un logro recién otorgado desbloquean rich_200/rich_1000
+        for _ in range(2):
+            added_pass = False
+            for aid, title, desc, stat_k, req, reward in self._get_achievements_defs():
+                if aid not in unlocked and self._get_achievement_progress(d, stat_k) >= req:
+                    unlocked.append(aid)
+                    d["mart_coins"] = d.get("mart_coins", 0) + reward
+                    st_d["coins_earned"] = st_d.get("coins_earned", 0) + reward
+                    newly.append((title, reward))
+                    added_pass = True
+            if not added_pass:
+                break
         if newly:
             self._save_economy_data(d)
             last_t, last_r = newly[-1]
@@ -2685,14 +2722,13 @@ class MiniMartesPet:
             d = self._load_economy_data()
             self._check_achievements(d)
             unlocked = set(d.get("achievements", []))
-            st_d = d.get("stats", {})
             defs = self._get_achievements_defs()
             tl.config(text=f"🏆 LOGROS ({len(unlocked)}/{len(defs)})")
             prog_lbl.config(text=f"Desbloqueados: {len(unlocked)} de {len(defs)}  |  🪙 {d.get('mart_coins', 0)}")
 
             for aid, title, desc, stat_k, req, reward in defs:
                 is_un = aid in unlocked
-                cur_val = min(req, st_d.get(stat_k, 0))
+                cur_val = min(req, self._get_achievement_progress(d, stat_k))
                 card = tk.Frame(list_f, bg=theme["input_bg"], bd=1, relief="solid",
                                 highlightbackground="#88ff88" if is_un else theme["border"], highlightthickness=1)
                 card.pack(fill=tk.X, pady=3)
@@ -2704,7 +2740,8 @@ class MiniMartesPet:
                 tk.Label(r1, text=badge_txt, font=("Consolas", 7, "bold"),
                          fg="#ffd33d" if is_un else theme["border"], bg=theme["input_bg"]).pack(side=tk.RIGHT)
                 tk.Label(card, text=desc, font=("Consolas", 7),
-                         fg=theme["text"] if is_un else theme["border"], bg=theme["input_bg"], anchor="w").pack(fill=tk.X, padx=6, pady=(0, 4))
+                         fg=theme["text"] if is_un else theme["border"], bg=theme["input_bg"],
+                         anchor="w", justify=tk.LEFT, wraplength=330).pack(fill=tk.X, padx=6, pady=(0, 4))
 
         render_ach()
         tk.Button(inner, text="Cerrar", font=("Consolas", 8, "bold"), bg=theme["border"], fg=theme["text"],
@@ -9826,6 +9863,7 @@ class MiniMartesPet:
             d_u = self._load_economy_data()
             self._ensure_satellite_fleet(d_u)["radio_unlocked"] = True
             self._save_economy_data(d_u)
+            self._check_achievements(d_u)
 
             def finish_open():
                 if not rw.winfo_exists():
@@ -10192,6 +10230,8 @@ class MiniMartesPet:
                 self.open_cozybuddy_window(first_time=first_time)
             else:
                 msg_lbl.config(text=f"❌ Código '{code}' sin respuesta en la frecuencia.", fg="#ff7b72")
+                return
+            self._check_achievements(d_k)
 
         send_code_btn.config(command=submit_secret_code)
         code_ent.bind("<Return>", submit_secret_code)
