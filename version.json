@@ -1,6 +1,6 @@
 {
-    "version": "1.3.4",
-    "notes": "🏆✨ ¡Actualización v1.3.4! Se duplicó el catálogo de logros de 10 a 20 con progreso automático en vivo y recompensas en Mart-Coins para Expansiones del Satélite, Fotos Espaciales, Radio Espacial, códigos secretos, RASECTFINDER y 1,000 Mart-Coins ganadas.",
-    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.3.4/Martes.exe",
+    "version": "1.3.5",
+    "notes": "🧸🛏️ ¡Actualización v1.3.5! Ahora incluye la Camita de Peluche independiente (con menú desplegable al clic derecho), el Modo Peluche Acompañante (desbloqueable vía Radio Espacial) con seguimiento suave, volteo horizontal, movimiento configurable (Saltar por defecto, Flotar o Deslizar), tamaños S/M/L, siempre encima de las ventanas, y un Registro local en el PC para cargar/guardar tus propias imágenes (PNG/JPG/WEBP con Pillow). No incluye imágenes de terceros.",
+    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.3.5/Martes.exe",
     "online_brain_url": ""
 }
