@@ -1,10 +1,16 @@
-# 🪐 Martes Mini (`v1.3.4`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.3.5`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
 ¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
+
+## 🧸 Novedades `v1.3.5` (Modo Peluche Acompañante + Camita Independiente)
+- **🛏️ Camita de Peluche Independiente**: Objeto flotante arrastrable en el escritorio (con menú desplegable al clic derecho) donde tu peluche puede ir a descansar o cambiarse en cualquier momento.
+- **🧸 Modo Peluche Acompañante (desbloqueable vía Radio Espacial)**: Carga **tus propias imágenes** (`PNG`, `JPG`, `WEBP`) para que acompañen a Martes con escalado proporcional automático, volteo horizontal, seguimiento suave y movimiento configurable (**Saltar por defecto**, **Flotar** o **Deslizar**) + tamaños `S` / `M` / `L`.
+- **📂 Registro Local en el PC (`peluches/` + `martes_peluches.json`)**: Guarda, carga, renombra, cambia o elimina tus peluches sin inflar el ejecutable. *(No incluye imágenes de terceros.)*
+- **📌 Siempre Visible**: El peluche acompañante se mantiene por encima de las ventanas abiertas, igual que Martes, aunque fijes los objetos al escritorio.
 
 ## 🏆 Novedades `v1.3.4` (10 Nuevos Logros — `20` en total)
 - Se duplicó el catálogo de logros de **10 a 20** con recompensas en **Mart-Coins** para tus hazañas en las nuevas funciones:
@@ -87,6 +93,7 @@ python mini_martes.py
 
 ## 📜 Historial de Versiones Destacadas
 
+- **`v1.3.5`**: **Modo Peluche Acompañante** (desbloqueable vía Radio), **Camita de Peluche independiente** con menú desplegable, **Registro local en el PC** (`PNG`/`JPG`/`WEBP` propios con Pillow) y modo siempre encima.
 - **`v1.3.4`**: **10 nuevos logros** (**20 en total**) para expansiones del satélite, Fotos Espaciales, Radio Espacial, códigos secretos, RASECTFINDER y 1,000 Mart-Coins ganadas.
 - **`v1.3.3`**: Nuevo nivel en **RASECTFINDER** (`#10 Buddy`, 11 niveles en 2 filas 6+5) y nuevo código secreto en la Radio Espacial (`X/10`, `+50 🪙` y camita anticipada).
 - **`v1.3.2`**: Nuevo nivel en **RASECTFINDER** (`#9 Store`, 10 niveles en 2 filas de 5 pestañas) y nuevo código secreto en la Radio Espacial (`X/9`, `+50 🪙` y llave anticipada).
@@ -102,7 +109,7 @@ python mini_martes.py
 ## 📦 Estructura del Proyecto
 
 ```text
-├── assets/                  # 456 sprites pixel art (4 paletas, satélite, radio e iconos)
+├── assets/                  # 457 sprites pixel art (4 paletas, satélite, radio, cama e iconos)
 ├── mini_martes.py           # Código fuente principal de Martes Mini
 ├── version.json             # Manifiesto de versiones para el auto-updater
 ├── Iniciar_Martes.bat       # Lanzador alternativo por consola/script

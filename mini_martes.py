@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.3.4"
+APP_VERSION = "1.3.5"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -175,6 +175,8 @@ class MiniMartesPet:
         self._load_sprites()
         self._sync_desktop_shop_widget()
         self._sync_orbital_satellite()
+        self._sync_plush_bed()
+        self._sync_plush_companion()
         self._update_movement_indicator()
 
         # Icono oficial de la ventana
@@ -906,6 +908,14 @@ class MiniMartesPet:
         games_menu.add_command(label="🌸 Plantar y Regar Flor", command=self.start_flower)
         games_menu.add_command(label="📦 Almacén de Flores", command=self.open_flower_storage)
         games_menu.add_command(label="🏪 Mart-Mart (Tienda y Alimentos)", command=self.open_mart_mart)
+        def _open_bed_from_menu():
+            d_b = self._load_economy_data()
+            sat_b = self._ensure_satellite_fleet(d_b)
+            if sat_b.get("cozybuddy_unlocked") or DEV_DEBUG:
+                self.show_plush_bed(force_enable=bool(DEV_DEBUG))
+            else:
+                self.show_speech_bubble("🔒 Descifra el código secreto de la camita en la Radio Espacial.", duration_ms=3200)
+        games_menu.add_command(label="🛏️ Camita de Peluche (v1.3.5)", command=_open_bed_from_menu)
         self.menu.add_cascade(label="🎮 Actividades y Juegos", menu=games_menu)
 
         # 3. Submenú Animaciones y Acrobacias
@@ -8401,18 +8411,25 @@ class MiniMartesPet:
         for sx, sy in ((32, 24), (78, 38), (298, 28), (336, 46), (144, 22), (242, 34)):
             cv.create_rectangle(sx, sy, sx + 3, sy + 3, fill="#ffd54f", outline="")
 
-        # Camita de peluche pixel art (base de madera + cojín acogedor + almohada + mantita)
-        cv.create_rectangle(74, 108, 298, 122, fill="#6b4423", outline="#3d2410", width=2)   # base
-        cv.create_rectangle(82, 92, 290, 110, fill="#d68e49", outline="#3d2410", width=2)    # borde cojín
-        cv.create_rectangle(94, 82, 278, 102, fill="#f7e7c6", outline="#b87d4b", width=1)    # interior mullido
-        # Almohada izquierda
-        cv.create_rectangle(100, 68, 152, 94, fill="#fff2dc", outline="#cb97a9", width=2)
-        # Mantita derecha (color cálido azul cielo/rosa)
-        cv.create_rectangle(166, 78, 274, 104, fill="#61a5c2", outline="#2a6f97", width=2)
-        cv.create_rectangle(166, 78, 184, 104, fill="#e0f8d0", outline="#2a6f97", width=1)
+        # Camita de peluche real hecha en Martes Pixel Studio (assets/cama_de_peluche.png, 80x80 -> 160x160)
+        bed_path = os.path.join(ASSETS_DIR, "cama_de_peluche.png")
+        bed_photo = None
+        if os.path.exists(bed_path):
+            try:
+                raw_bed = tk.PhotoImage(file=bed_path)
+                bed_photo = raw_bed.zoom(2, 2)
+                bw._bed_raw = raw_bed
+                bw._bed_photo = bed_photo
+            except Exception:
+                bed_photo = None
+        if bed_photo is not None:
+            cv.create_image(186, -28, image=bed_photo, anchor="n")
+        else:
+            cv.create_rectangle(106, 92, 266, 118, fill="#2a6f97", outline="#07131b", width=2)
+            cv.create_rectangle(120, 86, 252, 102, fill="#61a5c2", outline="#1c445c", width=1)
         # Silueta interrogación de tu futuro peluche
-        cv.create_text(216, 62, text="?", font=("Consolas", 20, "bold"), fill="#ffd54f")
-        zzz_id = cv.create_text(262, 46, text="Zzz", font=("Consolas", 9, "bold"), fill="#96d2eb")
+        cv.create_text(186, 56, text="?", font=("Consolas", 22, "bold"), fill="#ffd54f")
+        zzz_id = cv.create_text(268, 46, text="Zzz", font=("Consolas", 9, "bold"), fill="#96d2eb")
 
         badge_bg = cv.create_rectangle(86, 130, 286, 152, fill="#1e1424", outline="#58ff8a", width=1)
         badge_txt = cv.create_text(
@@ -8423,10 +8440,10 @@ class MiniMartesPet:
 
         reward_txt = (
             "🎉 ¡Código COZYBUDDY descifrado! Recibiste +50 🪙.\n"
-            "La camita de tu peluche quedó lista para el Modo Peluche Acompañante en v1.3.5."
+            "En la v1.3.5 tu peluche podrá ir a su cama a descansar o cambiarse desde tu registro local."
             if first_time else
             "🛏️ Ya tienes la camita del peluche guardada (+50 🪙 ya cobrados).\n"
-            "Podrás poner cualquier imagen como compañero en la v1.3.5."
+            "En la v1.3.5 podrás guardar y cargar peluches desde tu registro local en el PC."
         )
         tk.Label(
             inner, text=reward_txt,
@@ -8435,15 +8452,22 @@ class MiniMartesPet:
         ).pack(fill=tk.X, padx=10, pady=(0, 6))
 
         tk.Label(
-            inner, text="🧸 Modo Peluche Acompañante en preparación rumbo a v1.3.5...",
+            inner, text="🧸 ¡Camita independiente lista! Clic derecho sobre ella.",
             font=("Consolas", 7, "bold"), fg="#ffd54f", bg="#1e1424"
         ).pack(anchor="w", padx=12, pady=(0, 4))
 
+        btn_row = tk.Frame(inner, bg="#1e1424")
+        btn_row.pack(fill=tk.X, padx=10, pady=(0, 8))
         tk.Button(
-            inner, text="Cerrar", font=("Consolas", 8, "bold"),
+            btn_row, text="🛏️ Colocar Camita", font=("Consolas", 8, "bold"),
+            bg="#61a5c2", fg="#07131b", bd=0, cursor="hand2", padx=10, pady=4,
+            command=lambda: [self.show_plush_bed(force_enable=True), bw.destroy()]
+        ).pack(side=tk.LEFT)
+        tk.Button(
+            btn_row, text="Cerrar", font=("Consolas", 8, "bold"),
             bg="#ffd54f", fg="#000000", bd=0, cursor="hand2", padx=12, pady=4,
             command=bw.destroy
-        ).pack(anchor="e", padx=10, pady=(0, 8))
+        ).pack(side=tk.RIGHT)
 
         b_st = {"tick": 0}
         def anim_bed():
@@ -8459,6 +8483,861 @@ class MiniMartesPet:
         anim_bed()
         bw.bind("<Escape>", lambda e: bw.destroy())
         bw.focus_force()
+
+    # ----------------------------------------------------
+    # MODO PELUCHE ACOMPAÑANTE + CAMITA INDEPENDIENTE + REGISTRO LOCAL (v1.3.5)
+    # ----------------------------------------------------
+    def _get_plush_dir(self):
+        p_dir = os.path.join(EXE_DIR, "peluches")
+        try:
+            os.makedirs(p_dir, exist_ok=True)
+        except Exception:
+            pass
+        return p_dir
+
+    def _get_plush_registry_path(self):
+        return os.path.join(EXE_DIR, "martes_peluches.json")
+
+    def _load_plush_registry(self):
+        defaults = {
+            "active_id": None,
+            "enabled": True,
+            "bed_visible": False,
+            "resting_in_bed": False,
+            "move_mode": "saltar",
+            "size_px": 64,
+            "follow_delay": 0.14,
+            "entries": [],
+        }
+        p = self._get_plush_registry_path()
+        if os.path.exists(p):
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    defaults.update(data)
+            except Exception:
+                pass
+        if not isinstance(defaults.get("entries"), list):
+            defaults["entries"] = []
+        if defaults.get("move_mode") not in ("saltar", "flotar", "deslizar"):
+            defaults["move_mode"] = "saltar"
+        if defaults.get("size_px") not in (48, 64, 82):
+            defaults["size_px"] = 64
+        # Si active_id no existe en entries, elegir primero o None
+        valid_ids = {e.get("id") for e in defaults["entries"] if isinstance(e, dict)}
+        if defaults.get("active_id") not in valid_ids:
+            defaults["active_id"] = defaults["entries"][0]["id"] if defaults["entries"] else None
+        return defaults
+
+    def _save_plush_registry(self, reg):
+        p = self._get_plush_registry_path()
+        try:
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(reg, f, indent=2, ensure_ascii=False)
+        except Exception:
+            pass
+
+    def _get_active_plush_entry(self, reg=None):
+        if reg is None:
+            reg = self._load_plush_registry()
+        aid = reg.get("active_id")
+        if not aid:
+            return None
+        for e in reg.get("entries", []):
+            if e.get("id") == aid:
+                return e
+        return None
+
+    def _sanitize_rgba_for_tk(self, im):
+        """Evita #010101 visible (transparencia Windows) y limpia alfa muy bajo."""
+        im = im.convert("RGBA")
+        px_data = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
+        out = []
+        for r, g, b, a in px_data:
+            if a < 24:
+                out.append((0, 0, 0, 0))
+            elif r == 1 and g == 1 and b == 1:
+                out.append((8, 8, 8, a))
+            else:
+                out.append((r, g, b, a))
+        im.putdata(out)
+        return im
+
+    def _import_plush_image(self, src_path, name=None):
+        """Copia y normaliza una imagen al registro local peluches/ en el PC."""
+        import shutil
+        if not src_path or not os.path.exists(src_path):
+            return None, "No se encontró el archivo seleccionado."
+        base = os.path.splitext(os.path.basename(src_path))[0].strip() or "Peluche"
+        clean_name = (name or base).strip()[:24] or "Peluche"
+        pid = f"p_{int(time.time() * 1000)}_{random.randint(10, 99)}"
+        dest_file = f"{pid}.png"
+        dest_path = os.path.join(self._get_plush_dir(), dest_file)
+        try:
+            from PIL import Image
+            with Image.open(src_path) as raw_im:
+                im = self._sanitize_rgba_for_tk(raw_im)
+                bbox = im.getbbox()
+                if bbox:
+                    pad = 2
+                    l = max(0, bbox[0] - pad)
+                    t = max(0, bbox[1] - pad)
+                    r = min(im.width, bbox[2] + pad)
+                    b = min(im.height, bbox[3] + pad)
+                    im = im.crop((l, t, r, b))
+                if max(im.width, im.height) > 256:
+                    im.thumbnail((256, 256), Image.Resampling.LANCZOS)
+                im.save(dest_path, "PNG")
+        except ImportError:
+            ext = os.path.splitext(src_path)[1].lower()
+            if ext != ".png":
+                return None, "Para JPG/WEBP instala Pillow (pip install pillow) o usa una imagen .PNG."
+            shutil.copy2(src_path, dest_path)
+        except Exception as exc:
+            return None, f"No se pudo cargar la imagen: {exc}"
+
+        reg = self._load_plush_registry()
+        entry = {
+            "id": pid,
+            "name": clean_name,
+            "file": dest_file,
+            "orig_name": os.path.basename(src_path),
+            "added_at": int(time.time()),
+        }
+        reg.setdefault("entries", []).append(entry)
+        reg["active_id"] = pid
+        reg["enabled"] = True
+        self._save_plush_registry(reg)
+        if hasattr(self, "_plush_img_cache"):
+            self._plush_img_cache.clear()
+        self._sync_plush_companion()
+        return entry, None
+
+    def _get_plush_photo(self, entry, size_px=64, flipped=False):
+        """Devuelve (PhotoImage, w, h) escalado proporcionalmente y volteado opcionalmente."""
+        if not entry:
+            return None, 0, 0
+        cache = getattr(self, "_plush_img_cache", None)
+        if cache is None:
+            cache = {}
+            self._plush_img_cache = cache
+        key = (entry.get("id"), int(size_px), bool(flipped))
+        if key in cache:
+            return cache[key]
+        img_path = os.path.join(self._get_plush_dir(), entry.get("file", ""))
+        if not os.path.exists(img_path):
+            return None, 0, 0
+        photo = None
+        pw, ph = 0, 0
+        try:
+            from PIL import Image, ImageTk
+            with Image.open(img_path) as raw_im:
+                im = self._sanitize_rgba_for_tk(raw_im)
+                if flipped:
+                    im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                im.thumbnail((int(size_px), int(size_px)), Image.Resampling.LANCZOS)
+                # En Windows, componer sobre #010101 para transparencia limpia sin halos
+                if os.name == "nt":
+                    bg = Image.new("RGBA", im.size, (1, 1, 1, 255))
+                    px_s = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
+                    comp = []
+                    for r, g, b, a in px_s:
+                        if a < 128:
+                            comp.append((1, 1, 1, 255))
+                        elif r == 1 and g == 1 and b == 1:
+                            comp.append((8, 8, 8, 255))
+                        else:
+                            comp.append((r, g, b, 255))
+                    bg.putdata(comp)
+                    im_final = bg
+                else:
+                    im_final = im
+                pw, ph = im_final.size
+                photo = ImageTk.PhotoImage(im_final, master=self.root)
+        except ImportError:
+            try:
+                raw_tk = tk.PhotoImage(file=img_path, master=self.root)
+                max_d = max(raw_tk.width(), raw_tk.height())
+                if max_d > size_px:
+                    fac = max(1, int(math.ceil(max_d / float(size_px))))
+                    raw_tk = raw_tk.subsample(fac, fac)
+                photo = raw_tk
+                pw, ph = photo.width(), photo.height()
+            except Exception:
+                return None, 0, 0
+        except Exception:
+            return None, 0, 0
+        cache[key] = (photo, pw, ph)
+        return photo, pw, ph
+
+    def _get_plush_bed_photo(self, scale=1):
+        """Carga assets/cama_de_peluche.png recortada a la camita real (80x25)."""
+        bed_path = os.path.join(ASSETS_DIR, "cama_de_peluche.png")
+        if not os.path.exists(bed_path):
+            return None, 0, 0
+        try:
+            from PIL import Image, ImageTk
+            with Image.open(bed_path) as im:
+                im = self._sanitize_rgba_for_tk(im)
+                bbox = im.getbbox()
+                if bbox:
+                    im = im.crop(bbox)
+                if scale != 1:
+                    im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.Resampling.NEAREST)
+                if os.name == "nt":
+                    px_s = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
+                    im.putdata([(1, 1, 1, 255) if a < 128 else (r, g, b, 255) for r, g, b, a in px_s])
+                return ImageTk.PhotoImage(im, master=self.root), im.width, im.height
+        except Exception:
+            try:
+                raw = tk.PhotoImage(file=bed_path, master=self.root)
+                return raw, raw.width(), raw.height()
+            except Exception:
+                return None, 0, 0
+
+    def show_plush_bed(self, force_enable=False):
+        """Muestra la camita de peluche independiente en el escritorio (y opcionalmente activa el registro)."""
+        if force_enable:
+            self._plush_bed_force_unlocked = True
+        reg = self._load_plush_registry()
+        reg["bed_visible"] = True
+        if force_enable:
+            reg["enabled"] = True
+        self._save_plush_registry(reg)
+        self._sync_plush_bed(force_show=force_enable)
+        self._sync_plush_companion()
+
+    def _hide_plush_bed(self):
+        reg = self._load_plush_registry()
+        reg["bed_visible"] = False
+        self._save_plush_registry(reg)
+        self._sync_plush_bed()
+
+    def _set_plush_option(self, key, val, notify_msg=None):
+        reg = self._load_plush_registry()
+        reg[key] = val
+        self._save_plush_registry(reg)
+        if key == "size_px" and hasattr(self, "_plush_img_cache"):
+            self._plush_img_cache.clear()
+        self._sync_plush_bed()
+        self._sync_plush_companion()
+        if notify_msg:
+            self.show_speech_bubble(notify_msg, duration_ms=2300)
+
+    def _build_plush_context_menu(self, parent_win):
+        """Menú desplegable de la Camita y del Peluche (exclusivo v1.3.5)."""
+        reg = self._load_plush_registry()
+        act = self._get_active_plush_entry(reg)
+        act_name = act["name"] if act else "Sin peluche"
+        m_cfg = dict(tearoff=0, bg="#1a110a", fg="#ffe5cc", activebackground="#61a5c2", activeforeground="#07131b")
+        m = tk.Menu(parent_win, **m_cfg)
+        m.add_command(label=f"🛏️ Camita · {act_name}", state=tk.DISABLED)
+        m.add_separator()
+
+        # 1) Mostrar / guardar peluche
+        if act:
+            en = bool(reg.get("enabled", True))
+            m.add_command(
+                label="📦 Guardar peluche" if en else "🧸 Sacar peluche",
+                command=lambda: self._set_plush_option("enabled", not en, "🧸 ¡Peluche listo!" if not en else "📦 Peluche guardado en tu registro.")
+            )
+            resting = bool(reg.get("resting_in_bed", False))
+            m.add_command(
+                label="🐾 Llamar junto a Martes" if resting else "🛏️ Ir a la cama y descansar",
+                command=lambda: self._set_plush_option(
+                    "resting_in_bed", not resting,
+                    f"🐾 ¡{act_name} sigue a Martes!" if resting else f"🛏️ {act_name} se fue a descansar a su camita."
+                )
+            )
+        else:
+            m.add_command(label="➕ Cargar primer peluche...", command=self.open_plush_registry_dialog)
+
+        # 2) Submenú cambiar peluche rápido desde el registro local
+        sw_menu = tk.Menu(m, **m_cfg)
+        entries = reg.get("entries", [])
+        if entries:
+            for e in entries:
+                eid = e.get("id")
+                mark = "✓ " if eid == reg.get("active_id") else "   "
+                def _pick(_id=eid, _nm=e.get("name", "Peluche")):
+                    r2 = self._load_plush_registry()
+                    r2["active_id"] = _id
+                    r2["enabled"] = True
+                    self._save_plush_registry(r2)
+                    self._sync_plush_companion()
+                    self.show_speech_bubble(f"🧸 ¡Cambiado a {_nm}!", duration_ms=2200)
+                sw_menu.add_command(label=f"{mark}{e.get('name', 'Peluche')}", command=_pick)
+            sw_menu.add_separator()
+        sw_menu.add_command(label="📂 Gestionar registro...", command=self.open_plush_registry_dialog)
+        m.add_cascade(label="🔄 Cambiar peluche", menu=sw_menu)
+
+        m.add_command(label="📂 Registro de peluches (Cargar / Guardar)...", command=self.open_plush_registry_dialog)
+
+        # 3) Movimiento (por defecto: saltar)
+        mv_menu = tk.Menu(m, **m_cfg)
+        cur_mv = reg.get("move_mode", "saltar")
+        for mv_k, mv_lbl in (
+            ("saltar", "🦘 Saltar (Por defecto)"),
+            ("flotar", "✨ Flotar"),
+            ("deslizar", "🛷 Deslizar"),
+        ):
+            mark = "✓ " if mv_k == cur_mv else "   "
+            mv_menu.add_command(
+                label=f"{mark}{mv_lbl}",
+                command=lambda k=mv_k, l=mv_lbl: self._set_plush_option("move_mode", k, f"🏃 Movimiento: {l}")
+            )
+        m.add_cascade(label="🏃 Movimiento", menu=mv_menu)
+
+        # 4) Tamaño
+        sz_menu = tk.Menu(m, **m_cfg)
+        cur_sz = int(reg.get("size_px", 64))
+        for sz_v, sz_lbl in ((48, "Pequeño (48 px)"), (64, "Mediano (64 px)"), (82, "Grande (82 px)")):
+            mark = "✓ " if sz_v == cur_sz else "   "
+            sz_menu.add_command(
+                label=f"{mark}{sz_lbl}",
+                command=lambda v=sz_v, l=sz_lbl: self._set_plush_option("size_px", v, f"📏 Tamaño: {l}")
+            )
+        m.add_cascade(label="📏 Tamaño", menu=sz_menu)
+
+        m.add_separator()
+        def toggle_pin_bed():
+            self.settings["pin_desktop_objects"] = not self.settings.get("pin_desktop_objects", False)
+            self._save_settings(self.settings)
+            bw_o = getattr(self, "plush_bed_window", None)
+            if bw_o and bw_o.winfo_exists():
+                self._apply_desktop_pin_mode(bw_o)
+            pw_o = getattr(self, "plush_companion_window", None)
+            if pw_o and pw_o.winfo_exists():
+                self._keep_plush_topmost(pw_o)
+        pinned = self.settings.get("pin_desktop_objects", False)
+        m.add_command(label=("✓ " if pinned else "   ") + "📌 Fijar objetos en escritorio", command=toggle_pin_bed)
+        m.add_command(label="🙈 Ocultar camita", command=self._hide_plush_bed)
+        return m
+
+    def _sync_plush_bed(self, force_show=False):
+        """Sincroniza la ventana flotante independiente de la Camita de Peluche (igual que el satélite)."""
+        d = self._load_economy_data()
+        sat = self._ensure_satellite_fleet(d)
+        unlocked = bool(sat.get("cozybuddy_unlocked", False)) or force_show or bool(getattr(self, "_plush_bed_force_unlocked", False))
+        reg = self._load_plush_registry()
+        show = unlocked and bool(reg.get("bed_visible", False))
+
+        existing = getattr(self, "plush_bed_window", None)
+        if not show:
+            if existing and existing.winfo_exists():
+                try:
+                    existing.destroy()
+                except Exception:
+                    pass
+            self.plush_bed_window = None
+            return
+
+        if existing and existing.winfo_exists():
+            self._apply_desktop_pin_mode(existing)
+            return
+
+        bw = tk.Toplevel(self.root)
+        self.plush_bed_window = bw
+        bw.title("Camita de Peluche Martes")
+        bw.overrideredirect(True)
+        trans_col = "#010101"
+        bw.config(bg=trans_col)
+        try:
+            bw.attributes("-transparentcolor", trans_col)
+        except Exception:
+            pass
+
+        pw, ph = 92, 52
+        bx = self.settings.get("plush_bed_x")
+        by = self.settings.get("plush_bed_y")
+        if bx is None or by is None:
+            bx = max(20, int(self.pos_x - pw - 22))
+            by = max(20, int(self.pos_y + self.win_h - ph))
+        bx = max(6, min(int(bx), self.screen_w - pw - 6))
+        by = max(6, min(int(by), self.screen_h - ph - 36))
+        bw.geometry(f"{pw}x{ph}+{bx}+{by}")
+        bw._bed_w, bw._bed_h = pw, ph
+
+        cv = tk.Canvas(bw, width=pw, height=ph, bg=trans_col, highlightthickness=0, cursor="hand2")
+        cv.pack(fill=tk.BOTH, expand=True)
+
+        bed_photo, bw_img, bh_img = self._get_plush_bed_photo(scale=1)
+        bw._bed_photo_ref = bed_photo
+        if bed_photo:
+            cv.create_image(pw // 2, ph - 2, anchor="s", image=bed_photo)
+        else:
+            cv.create_rectangle(6, ph - 27, pw - 6, ph - 2, fill="#2a6f97", outline="#07131b", width=2)
+        zzz_item = cv.create_text(pw - 18, 12, text="Zzz", font=("Consolas", 8, "bold"), fill="#96d2eb", state="hidden")
+
+        drag_st = {"dx": 0, "dy": 0, "moved": False}
+        def start_drag(e):
+            drag_st["dx"], drag_st["dy"], drag_st["moved"] = e.x, e.y, False
+        def do_drag(e):
+            drag_st["moved"] = True
+            nx = max(6, min(bw.winfo_x() + e.x - drag_st["dx"], self.screen_w - pw - 6))
+            ny = max(6, min(bw.winfo_y() + e.y - drag_st["dy"], self.screen_h - ph - 24))
+            bw.geometry(f"+{nx}+{ny}")
+        def stop_drag(e):
+            if drag_st["moved"]:
+                self.settings["plush_bed_x"] = bw.winfo_x()
+                self.settings["plush_bed_y"] = bw.winfo_y()
+                self._save_settings(self.settings)
+                self._apply_desktop_pin_mode(bw)
+        def open_menu(e):
+            m = self._build_plush_context_menu(bw)
+            try:
+                m.tk_popup(e.x_root, e.y_root)
+            finally:
+                m.grab_release()
+
+        cv.bind("<Button-1>", start_drag)
+        cv.bind("<B1-Motion>", do_drag)
+        cv.bind("<ButtonRelease-1>", stop_drag)
+        cv.bind("<Button-3>", open_menu)
+        if sys.platform == "darwin":
+            cv.bind("<Button-2>", open_menu)
+        cv.bind("<Double-Button-1>", lambda e: self.open_plush_registry_dialog())
+
+        self._apply_desktop_pin_mode(bw)
+
+        z_st = {"tick": 0}
+        def anim_zzz():
+            if not bw.winfo_exists() or not cv.winfo_exists():
+                return
+            r_now = self._load_plush_registry()
+            is_rest = bool(r_now.get("enabled") and self._get_active_plush_entry(r_now) and r_now.get("resting_in_bed"))
+            if is_rest:
+                z_st["tick"] += 1
+                cv.itemconfig(zzz_item, state="normal")
+                dy = -3 if (z_st["tick"] % 2 == 0) else 3
+                cv.coords(zzz_item, pw - 18, 12 + dy)
+            else:
+                cv.itemconfig(zzz_item, state="hidden")
+            bw.after(550, anim_zzz)
+        anim_zzz()
+
+    def _sync_plush_companion(self):
+        """Crea, actualiza o destruye la ventana flotante independiente del Peluche Acompañante."""
+        reg = self._load_plush_registry()
+        entry = self._get_active_plush_entry(reg)
+        show = bool(reg.get("enabled", True)) and entry is not None
+
+        existing = getattr(self, "plush_companion_window", None)
+        if not show:
+            if existing and existing.winfo_exists():
+                try:
+                    existing.destroy()
+                except Exception:
+                    pass
+            self.plush_companion_window = None
+            return
+
+        size_px = int(reg.get("size_px", 64))
+        photo, iw, ih = self._get_plush_photo(entry, size_px=size_px, flipped=False)
+        if photo is None:
+            if existing and existing.winfo_exists():
+                try:
+                    existing.destroy()
+                except Exception:
+                    pass
+            self.plush_companion_window = None
+            return
+
+        cw = max(size_px, iw) + 8
+        ch = max(size_px, ih) + 20  # espacio vertical para el arco de salto
+
+        if not existing or not existing.winfo_exists():
+            pw_win = tk.Toplevel(self.root)
+            self.plush_companion_window = pw_win
+            pw_win.title("Peluche Acompañante Martes")
+            pw_win.overrideredirect(True)
+            trans_col = "#010101"
+            pw_win.config(bg=trans_col)
+            try:
+                pw_win.attributes("-transparentcolor", trans_col)
+            except Exception:
+                pass
+            cv = tk.Canvas(pw_win, width=cw, height=ch, bg=trans_col, highlightthickness=0, cursor="hand2")
+            cv.pack(fill=tk.BOTH, expand=True)
+            img_item = cv.create_image(cw // 2, ch - 2, anchor="s", image=photo)
+            pw_win._cv = cv
+            pw_win._img_item = img_item
+            pw_win._photo_ref = photo
+            pw_win._state = {
+                "x": float(self.pos_x - cw - 8),
+                "y": float(self.pos_y + self.win_h - ch),
+                "flipped": False,
+                "phase": 0.0,
+                "dragging": False,
+                "dx": 0,
+                "dy": 0,
+                "cw": cw,
+                "ch": ch,
+                "entry_id": entry.get("id"),
+                "size_px": size_px,
+            }
+            pw_win.geometry(f"{cw}x{ch}+{int(pw_win._state['x'])}+{int(pw_win._state['y'])}")
+
+            def p_start_drag(e):
+                pw_win._state["dragging"] = True
+                pw_win._state["dx"], pw_win._state["dy"] = e.x, e.y
+            def p_do_drag(e):
+                nx = max(4, min(pw_win.winfo_x() + e.x - pw_win._state["dx"], self.screen_w - pw_win._state["cw"] - 4))
+                ny = max(4, min(pw_win.winfo_y() + e.y - pw_win._state["dy"], self.screen_h - pw_win._state["ch"] - 4))
+                pw_win._state["x"], pw_win._state["y"] = float(nx), float(ny)
+                pw_win.geometry(f"+{nx}+{ny}")
+            def p_stop_drag(e):
+                pw_win._state["dragging"] = False
+            def p_open_menu(e):
+                m = self._build_plush_context_menu(pw_win)
+                try:
+                    m.tk_popup(e.x_root, e.y_root)
+                finally:
+                    m.grab_release()
+            def p_dbl_click(e):
+                r2 = self._load_plush_registry()
+                new_rest = not bool(r2.get("resting_in_bed", False))
+                r2["resting_in_bed"] = new_rest
+                self._save_plush_registry(r2)
+                self.show_speech_bubble(
+                    f"🛏️ {entry.get('name', 'Peluche')} va a su camita." if new_rest else f"🐾 ¡{entry.get('name', 'Peluche')} vuelve contigo!",
+                    duration_ms=2200
+                )
+
+            cv.bind("<Button-1>", p_start_drag)
+            cv.bind("<B1-Motion>", p_do_drag)
+            cv.bind("<ButtonRelease-1>", p_stop_drag)
+            cv.bind("<Button-3>", p_open_menu)
+            if sys.platform == "darwin":
+                cv.bind("<Button-2>", p_open_menu)
+            cv.bind("<Double-Button-1>", p_dbl_click)
+            self._keep_plush_topmost(pw_win)
+            self._tick_plush_companion()
+        else:
+            st = existing._state
+            st["cw"], st["ch"] = cw, ch
+            st["entry_id"] = entry.get("id")
+            st["size_px"] = size_px
+            existing._cv.config(width=cw, height=ch)
+            existing.geometry(f"{cw}x{ch}+{int(st['x'])}+{int(st['y'])}")
+            p_cur, _, _ = self._get_plush_photo(entry, size_px=size_px, flipped=st["flipped"])
+            if p_cur:
+                existing._photo_ref = p_cur
+                existing._cv.itemconfig(existing._img_item, image=p_cur)
+                existing._cv.coords(existing._img_item, cw // 2, ch - 2)
+            self._keep_plush_topmost(existing)
+
+    def _keep_plush_topmost(self, win):
+        """Mantiene al peluche siempre por encima de las ventanas (igual que Martes), incluso con pin_desktop_objects activo."""
+        if not win or not win.winfo_exists():
+            return
+        try:
+            win.attributes("-topmost", True)
+            if os.name == "nt":
+                user32 = ctypes.windll.user32
+                hwnd = user32.GetAncestor(win.winfo_id(), 2) or win.winfo_id()
+                # HWND_TOPMOST = -1, SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE = 0x0013
+                user32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+        except Exception:
+            pass
+
+    def _tick_plush_companion(self):
+        """Loop de seguimiento suave con retraso, volteo horizontal y movimiento configurable (saltar/flotar/deslizar)."""
+        pw_win = getattr(self, "plush_companion_window", None)
+        if not pw_win or not pw_win.winfo_exists():
+            return
+        st = pw_win._state
+        reg = self._load_plush_registry()
+        entry = self._get_active_plush_entry(reg)
+        if not reg.get("enabled", True) or not entry:
+            pw_win.destroy()
+            self.plush_companion_window = None
+            return
+
+        cw, ch = st["cw"], st["ch"]
+        resting = bool(reg.get("resting_in_bed", False))
+        bed_w = getattr(self, "plush_bed_window", None)
+        if resting and bed_w and bed_w.winfo_exists():
+            bx = bed_w.winfo_x()
+            by = bed_w.winfo_y()
+            bw_s = getattr(bed_w, "_bed_w", 92)
+            bh_s = getattr(bed_w, "_bed_h", 52)
+            target_x = float(bx + (bw_s - cw) / 2.0)
+            target_y = float(by + bh_s - ch - 10)
+        else:
+            # Seguir ligeramente detrás de Martes con retraso suave
+            mart_cx = float(self.pos_x + self.win_w / 2.0)
+            offset_x = -62.0 if st["x"] + cw / 2.0 <= mart_cx else 62.0
+            target_x = max(4.0, min(mart_cx + offset_x - cw / 2.0, float(self.screen_w - cw - 4)))
+            target_y = max(4.0, min(float(self.pos_y + self.win_h - ch), float(self.screen_h - ch - 4)))
+
+        if not st["dragging"]:
+            delay = max(0.05, float(reg.get("follow_delay", 0.14)))
+            alpha = min(0.35, max(0.08, 0.03 / delay))
+            dx = target_x - st["x"]
+            dy = target_y - st["y"]
+            dist = math.hypot(dx, dy)
+            st["x"] += dx * alpha
+            st["y"] += dy * alpha
+
+            if abs(dx) > 4.0:
+                want_flip = dx < 0
+                if want_flip != st["flipped"]:
+                    st["flipped"] = want_flip
+                    p_new, _, _ = self._get_plush_photo(entry, size_px=st["size_px"], flipped=want_flip)
+                    if p_new:
+                        pw_win._photo_ref = p_new
+                        pw_win._cv.itemconfig(pw_win._img_item, image=p_new)
+
+            mode = reg.get("move_mode", "saltar")
+            bob_y = 0.0
+            if resting and dist < 8.0:
+                # Descansando tranquilo dentro de la camita
+                st["phase"] += 0.12
+                bob_y = math.sin(st["phase"]) * 1.2
+                try:
+                    if not self.settings.get("pin_desktop_objects", False) and bed_w and bed_w.winfo_exists():
+                        pw_win.lift(bed_w)
+                    else:
+                        self._keep_plush_topmost(pw_win)
+                except Exception:
+                    pass
+            elif mode == "saltar":
+                if dist > 6.0:
+                    st["phase"] += 0.34
+                    bob_y = -abs(math.sin(st["phase"])) * min(16.0, 5.0 + dist * 0.14)
+                else:
+                    st["phase"] += 0.09
+                    bob_y = -abs(math.sin(st["phase"])) * 1.8
+            elif mode == "flotar":
+                st["phase"] += 0.16
+                bob_y = math.sin(st["phase"]) * 6.0 - 4.0
+            else:  # deslizar
+                bob_y = 0.0
+
+            pw_win.geometry(f"{cw}x{ch}+{int(round(st['x']))}+{int(round(st['y']))}")
+            pw_win._cv.coords(pw_win._img_item, cw // 2, int(round(ch - 2 + bob_y)))
+
+        pw_win.after(33, self._tick_plush_companion)
+
+    def open_plush_registry_dialog(self):
+        """Ventana local para cargar, guardar, cambiar, renombrar y eliminar peluches en el PC."""
+        if hasattr(self, "plush_reg_win") and self.plush_reg_win and self.plush_reg_win.winfo_exists():
+            self.plush_reg_win.lift()
+            self.plush_reg_win.focus_force()
+            return
+
+        from tkinter import filedialog, simpledialog
+        theme = PALETTE_THEMES[self.current_palette]
+        rw = tk.Toplevel(self.root)
+        self.plush_reg_win = rw
+        rw.title("Registro de Peluches")
+        rw.attributes("-topmost", True)
+        rw.overrideredirect(True)
+        rw.config(bg=theme["accent"])
+
+        w, h = 420, 440
+        px = max(10, min(int(self.pos_x + self.win_w / 2 - w / 2), self.screen_w - w - 10))
+        py = max(10, int(self.pos_y - h - 10))
+        rw.geometry(f"{w}x{h}+{px}+{py}")
+
+        def start_drag(e):
+            rw._dx, rw._dy = e.x, e.y
+        def do_drag(e):
+            nx = max(5, min(rw.winfo_x() + e.x - rw._dx, self.screen_w - w - 5))
+            ny = max(5, min(rw.winfo_y() + e.y - rw._dy, self.screen_h - h - 5))
+            rw.geometry(f"+{nx}+{ny}")
+
+        inner = tk.Frame(rw, bg=theme["bg"])
+        inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+        top_f = tk.Frame(inner, bg=theme["bg"])
+        top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
+        tl = tk.Label(top_f, text="🧸 REGISTRO DE PELUCHES (PC)", font=("Consolas", 9, "bold"),
+                      fg=theme["accent"], bg=theme["bg"])
+        tl.pack(side=tk.LEFT)
+        for wd in (top_f, tl):
+            wd.bind("<Button-1>", start_drag)
+            wd.bind("<B1-Motion>", do_drag)
+        cb = tk.Label(top_f, text="✕", font=("Consolas", 11, "bold"), fg=theme["border"], bg=theme["bg"], cursor="hand2")
+        cb.pack(side=tk.RIGHT)
+        cb.bind("<Button-1>", lambda e: rw.destroy())
+
+        tk.Label(
+            inner, text=f"Guardados localmente en: peluches/ · martes_peluches.json",
+            font=("Consolas", 7), fg=theme["border"], bg=theme["bg"], anchor="w"
+        ).pack(fill=tk.X, padx=10, pady=(0, 4))
+
+        top_btns = tk.Frame(inner, bg=theme["bg"])
+        top_btns.pack(fill=tk.X, padx=10, pady=(0, 6))
+
+        def add_plush():
+            src = filedialog.askopenfilename(
+                parent=rw,
+                title="Elegir imagen para tu peluche",
+                filetypes=[("Imágenes", "*.png *.jpg *.jpeg *.webp *.gif *.bmp"), ("Todos", "*.*")],
+            )
+            if not src:
+                return
+            default_nm = os.path.splitext(os.path.basename(src))[0].replace("_", " ").strip()[:24]
+            nm = simpledialog.askstring("Nombre del Peluche", "Ponle un nombre a tu peluche:", initialvalue=default_nm, parent=rw)
+            if nm is None:
+                return
+            entry, err = self._import_plush_image(src, name=nm)
+            if err:
+                messagebox.showerror("Registro de Peluches", err, parent=rw)
+                return
+            self.show_plush_bed(force_enable=True)
+            render_list()
+            self.show_speech_bubble(f"🧸✨ ¡{entry['name']} guardado y listo!", duration_ms=2600)
+
+        tk.Button(
+            top_btns, text="➕ Agregar peluche (PNG/JPG/WEBP)", font=("Consolas", 8, "bold"),
+            bg="#61a5c2", fg="#07131b", bd=0, cursor="hand2", padx=10, pady=4,
+            command=add_plush
+        ).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
+        tk.Button(
+            top_btns, text="🛏️ Mostrar Camita", font=("Consolas", 8, "bold"),
+            bg=theme["input_bg"], fg=theme["text"], bd=1, relief="solid", cursor="hand2", padx=8, pady=4,
+            command=lambda: self.show_plush_bed(force_enable=True)
+        ).pack(side=tk.RIGHT)
+
+        scroll_wrap = tk.Frame(inner, bg=theme["bg"])
+        scroll_wrap.pack(fill=tk.BOTH, expand=True, padx=10, pady=2)
+        cv = tk.Canvas(scroll_wrap, bg=theme["bg"], highlightthickness=0)
+        sb = tk.Scrollbar(scroll_wrap, orient="vertical", command=cv.yview)
+        list_f = tk.Frame(cv, bg=theme["bg"])
+        list_f.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
+        cw_id = cv.create_window((0, 0), window=list_f, anchor="nw")
+        cv.bind("<Configure>", lambda e: cv.itemconfig(cw_id, width=e.width))
+        cv.configure(yscrollcommand=sb.set)
+        cv.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        sb.pack(side=tk.RIGHT, fill=tk.Y)
+
+        rw._thumb_refs = []
+        opts_f = tk.Frame(inner, bg=theme["input_bg"], bd=1, relief="solid")
+        opts_f.pack(fill=tk.X, padx=10, pady=(6, 4))
+
+        def render_opts():
+            for ch in opts_f.winfo_children():
+                ch.destroy()
+            reg = self._load_plush_registry()
+            r1 = tk.Frame(opts_f, bg=theme["input_bg"])
+            r1.pack(fill=tk.X, padx=6, pady=(4, 2))
+            tk.Label(r1, text="Movimiento:", font=("Consolas", 7, "bold"), fg=theme["text"], bg=theme["input_bg"]).pack(side=tk.LEFT)
+            for mk, ml in (("saltar", "🦘 Saltar"), ("flotar", "✨ Flotar"), ("deslizar", "🛷 Deslizar")):
+                sel = reg.get("move_mode", "saltar") == mk
+                tk.Button(
+                    r1, text=ml, font=("Consolas", 7, "bold"),
+                    bg="#ffd54f" if sel else theme["bg"], fg="#000000" if sel else theme["text"],
+                    bd=1, relief="solid", cursor="hand2", padx=6, pady=1,
+                    command=lambda k=mk: [self._set_plush_option("move_mode", k), render_opts()]
+                ).pack(side=tk.LEFT, padx=3)
+            r2 = tk.Frame(opts_f, bg=theme["input_bg"])
+            r2.pack(fill=tk.X, padx=6, pady=(2, 4))
+            tk.Label(r2, text="Tamaño:", font=("Consolas", 7, "bold"), fg=theme["text"], bg=theme["input_bg"]).pack(side=tk.LEFT)
+            for sv, sl in ((48, "S"), (64, "M"), (82, "L")):
+                sel = int(reg.get("size_px", 64)) == sv
+                tk.Button(
+                    r2, text=f"{sl} ({sv}px)", font=("Consolas", 7, "bold"),
+                    bg="#ffd54f" if sel else theme["bg"], fg="#000000" if sel else theme["text"],
+                    bd=1, relief="solid", cursor="hand2", padx=6, pady=1,
+                    command=lambda v=sv: [self._set_plush_option("size_px", v), render_opts()]
+                ).pack(side=tk.LEFT, padx=3)
+            resting = bool(reg.get("resting_in_bed", False))
+            tk.Button(
+                r2, text="🐾 Seguir" if resting else "🛏️ A la cama", font=("Consolas", 7, "bold"),
+                bg="#61a5c2" if resting else theme["bg"], fg="#07131b" if resting else theme["text"],
+                bd=1, relief="solid", cursor="hand2", padx=6, pady=1,
+                command=lambda: [self._set_plush_option("resting_in_bed", not resting), render_opts()]
+            ).pack(side=tk.RIGHT)
+
+        def render_list():
+            if not rw.winfo_exists():
+                return
+            rw._thumb_refs.clear()
+            for ch in list_f.winfo_children():
+                ch.destroy()
+            reg = self._load_plush_registry()
+            entries = reg.get("entries", [])
+            if not entries:
+                tk.Label(
+                    list_f,
+                    text="Aún no tienes peluches guardados.\nPulsa «➕ Agregar peluche» para cargar una imagen.",
+                    font=("Consolas", 8), fg=theme["border"], bg=theme["bg"], justify=tk.CENTER, pady=24
+                ).pack(fill=tk.X)
+                render_opts()
+                return
+            for e in entries:
+                eid = e.get("id")
+                is_act = (eid == reg.get("active_id")) and bool(reg.get("enabled", True))
+                card = tk.Frame(list_f, bg=theme["input_bg"], bd=1, relief="solid",
+                                highlightbackground="#88ff88" if is_act else theme["border"], highlightthickness=1)
+                card.pack(fill=tk.X, pady=3)
+                th, _, _ = self._get_plush_photo(e, size_px=38, flipped=False)
+                if th:
+                    rw._thumb_refs.append(th)
+                    tk.Label(card, image=th, bg=theme["input_bg"]).pack(side=tk.LEFT, padx=6, pady=4)
+                else:
+                    tk.Label(card, text="🧸", font=("Consolas", 14), bg=theme["input_bg"], fg=theme["text"]).pack(side=tk.LEFT, padx=8)
+                info = tk.Frame(card, bg=theme["input_bg"])
+                info.pack(side=tk.LEFT, fill=tk.X, expand=True, pady=4)
+                tk.Label(info, text=e.get("name", "Peluche"), font=("Consolas", 8, "bold"),
+                         fg="#88ff88" if is_act else theme["text"], bg=theme["input_bg"], anchor="w").pack(fill=tk.X)
+                tk.Label(info, text=e.get("orig_name", e.get("file", "")), font=("Consolas", 6),
+                         fg=theme["border"], bg=theme["input_bg"], anchor="w").pack(fill=tk.X)
+
+                btns = tk.Frame(card, bg=theme["input_bg"])
+                btns.pack(side=tk.RIGHT, padx=6)
+                def _use(_id=eid):
+                    r2 = self._load_plush_registry()
+                    r2["active_id"] = _id
+                    r2["enabled"] = True
+                    self._save_plush_registry(r2)
+                    self._sync_plush_companion()
+                    render_list()
+                def _ren(_id=eid, _cur=e.get("name", "")):
+                    nn = simpledialog.askstring("Renombrar", "Nuevo nombre:", initialvalue=_cur, parent=rw)
+                    if nn and nn.strip():
+                        r2 = self._load_plush_registry()
+                        for it in r2.get("entries", []):
+                            if it.get("id") == _id:
+                                it["name"] = nn.strip()[:24]
+                        self._save_plush_registry(r2)
+                        render_list()
+                def _del(_id=eid, _fn=e.get("file", "")):
+                    r2 = self._load_plush_registry()
+                    r2["entries"] = [it for it in r2.get("entries", []) if it.get("id") != _id]
+                    if r2.get("active_id") == _id:
+                        r2["active_id"] = r2["entries"][0]["id"] if r2["entries"] else None
+                    self._save_plush_registry(r2)
+                    fp = os.path.join(self._get_plush_dir(), _fn)
+                    if _fn and os.path.exists(fp):
+                        try:
+                            os.remove(fp)
+                        except Exception:
+                            pass
+                    if hasattr(self, "_plush_img_cache"):
+                        self._plush_img_cache.clear()
+                    self._sync_plush_companion()
+                    render_list()
+
+                tk.Button(btns, text="✓" if is_act else "Usar", font=("Consolas", 7, "bold"),
+                          bg="#88ff88" if is_act else "#ffd54f", fg="#000000", bd=0, cursor="hand2",
+                          padx=6, pady=2, command=_use).pack(side=tk.LEFT, padx=1)
+                tk.Button(btns, text="✎", font=("Consolas", 8, "bold"), bg=theme["bg"], fg=theme["text"],
+                          bd=1, relief="solid", cursor="hand2", padx=5, pady=0, command=_ren).pack(side=tk.LEFT, padx=1)
+                tk.Button(btns, text="🗑", font=("Consolas", 7), bg=theme["bg"], fg="#ff7b72",
+                          bd=1, relief="solid", cursor="hand2", padx=4, pady=1, command=_del).pack(side=tk.LEFT, padx=1)
+            render_opts()
+
+        render_list()
+        tk.Button(inner, text="Cerrar", font=("Consolas", 8, "bold"), bg=theme["border"], fg=theme["text"],
+                  bd=0, cursor="hand2", padx=12, pady=4, command=rw.destroy).pack(anchor="e", padx=10, pady=(2, 8))
+        rw.bind("<Escape>", lambda e: rw.destroy())
+        rw.lift()
+        rw.focus_force()
 
     def _get_rasectfinder_levels(self):
         """Catálogo modular de niveles para RASECTFINDER (Antena v1.3.x): Nivel 0 (Desbloqueador) + Niveles 1–10 (Códigos)."""
@@ -10228,6 +11107,7 @@ class MiniMartesPet:
                     )
                 code_var.set("")
                 self.open_cozybuddy_window(first_time=first_time)
+                self.show_plush_bed()
             else:
                 msg_lbl.config(text=f"❌ Código '{code}' sin respuesta en la frecuencia.", fg="#ff7b72")
                 return
@@ -10285,7 +11165,7 @@ class MiniMartesPet:
         dw.overrideredirect(True)
         dw.config(bg="#ff7b72")
 
-        pw, ph = 340, 698
+        pw, ph = 340, 722
         px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
         py = max(10, int(self.pos_y - ph - 10))
         dw.geometry(f"{pw}x{ph}+{px}+{py}")
@@ -10405,6 +11285,14 @@ class MiniMartesPet:
         tk.Button(r_v13_e, text="🧸 COZYBUDDY (v1.3.3)", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#ffd54f",
                   bd=1, relief="solid", cursor="hand2", pady=2,
                   command=lambda: self.open_cozybuddy_window(first_time=True)).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+        r_v13_f = tk.Frame(sec2c, bg=theme["input_bg"])
+        r_v13_f.pack(fill=tk.X, padx=6, pady=(0, 3))
+        tk.Button(r_v13_f, text="🛏️ Camita (v1.3.5)", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#61a5c2",
+                  bd=1, relief="solid", cursor="hand2", pady=2,
+                  command=lambda: self.show_plush_bed(force_enable=True)).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+        tk.Button(r_v13_f, text="📂 Peluches (Registro)", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#88ff88",
+                  bd=1, relief="solid", cursor="hand2", pady=2,
+                  command=lambda: self.open_plush_registry_dialog()).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
 
         leak_lbl = tk.Label(
             sec2c, text=f"👀 SIMULAR LEAK: v{self._get_effective_version()}",

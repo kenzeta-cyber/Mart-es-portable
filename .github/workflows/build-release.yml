@@ -32,8 +32,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install PyInstaller
-        run: python -m pip install --upgrade pip pyinstaller
+      - name: Install PyInstaller & Pillow
+        run: python -m pip install --upgrade pip pyinstaller pillow
 
       - name: Compile Martes.exe
         run: |
@@ -41,6 +41,8 @@ jobs:
             --name Martes `
             --icon assets/martes.ico `
             --add-data "assets;assets" `
+            --hidden-import PIL.Image `
+            --hidden-import PIL.ImageTk `
             mini_martes.py
 
       - name: Package Martes-Mini-Portable.zip
