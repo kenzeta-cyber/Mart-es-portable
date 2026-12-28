@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.3.5"
+APP_VERSION = "1.4.0"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -290,6 +290,23 @@ class MiniMartesPet:
         self.calabaza_tick = 0
         self.calabaza_total_ticks = 148
         self.calabaza_sprite = "calabaza_boo_0"
+
+        # Modos y animaciones desbloqueables por códigos secretos (v1.4.0)
+        self.is_coffee_overdrive = False
+        self.coffee_over_tick = 0
+        self.coffee_over_sprite = "pijama_coffee_0"
+        self.coffee_hyper_until = 0.0
+        self._coffee_crash_pending = False
+        self.tiny_mode_active = False
+        self._tiny_frames_cache = {}
+        self.low_grav_active = False
+        self.low_grav_fall_vy = 0.0
+        self.low_grav_fall_target_y = None
+        self.is_retro_dancing = False
+        self.retro_dance_tick = 0
+        self.retro_dance_sprite = "dance_0"
+        self.retro_note_items = []
+
         self._pending_sell_rewards = []
         self._pending_buy_boxes = []
         self.walk_target = None
@@ -340,6 +357,17 @@ class MiniMartesPet:
 
         # Iniciar oyente de atajo global de teclado (Ctrl + Alt + M)
         self._start_global_hotkey()
+
+        # Restaurar modos secretos activos (TINYMARTES / LOWGRAV)
+        try:
+            d_modes = self._load_economy_data()
+            s_modes = self._ensure_satellite_fleet(d_modes)
+            if s_modes.get("tiny_martes_active"):
+                self.toggle_tiny_martes(force=True, silent=True)
+            if s_modes.get("low_grav_active"):
+                self.low_grav_active = True
+        except Exception:
+            pass
 
         # Posicionar ventana inicial
         self._update_window_pos()
@@ -916,6 +944,13 @@ class MiniMartesPet:
             else:
                 self.show_speech_bubble("🔒 Descifra el código secreto de la camita en la Radio Espacial.", duration_ms=3200)
         games_menu.add_command(label="🛏️ Camita de Peluche (v1.3.5)", command=_open_bed_from_menu)
+        def _open_plane_from_menu():
+            d_pl = self._load_economy_data()
+            if d_pl.get("inventory", {}).get("rc_plane", 0) >= 1 or DEV_DEBUG:
+                self.open_rc_plane_game()
+            else:
+                self.show_speech_bubble("🔒 Desbloquea y compra el Avión RC en la Tienda Secreta.", duration_ms=3200)
+        games_menu.add_command(label="✈️ Avión de Escritorio (RC)", command=_open_plane_from_menu)
         self.menu.add_cascade(label="🎮 Actividades y Juegos", menu=games_menu)
 
         # 3. Submenú Animaciones y Acrobacias
@@ -1020,9 +1055,14 @@ class MiniMartesPet:
             cb.config(bg=t_now["bg"], fg=t_now["accent"])
             body.config(bg=t_now["bg"])
 
-            inv = self._load_economy_data().get("inventory", {})
+            d_qm = self._load_economy_data()
+            inv = d_qm.get("inventory", {})
+            sat_qm = self._ensure_satellite_fleet(d_qm)
             has_pijama = inv.get("pijama_estelar", 0) > 0
             has_calabaza = inv.get("casco_calabaza", 0) > 0
+            has_secret_shop = bool(sat_qm.get("sectstore_unlocked", False)) or bool(DEV_DEBUG)
+            has_bed = bool(sat_qm.get("cozybuddy_unlocked", False)) or bool(DEV_DEBUG)
+            has_plane = inv.get("rc_plane", 0) > 0 or bool(DEV_DEBUG)
 
             def add_btn(parent, text, cmd, bg=None, fg=None, enabled=True, pady=2):
                 b = tk.Button(
@@ -1038,12 +1078,13 @@ class MiniMartesPet:
                 )
                 b.pack(fill=tk.X, pady=0)
 
-            def add_section(sec_key, title, items):
+            def add_section(sec_key, title, items, extra_builder=None):
                 is_open = (expanded["sec"] == sec_key)
                 arrow = "▾" if is_open else "▸"
                 tk.Button(
                     body, text=f"{arrow} {title}", font=("Consolas", 8, "bold"),
-                    bg=t_now["bg"], fg=t_now["accent"],
+                    bg=t_now["input_bg"] if is_open else t_now["bg"],
+                    fg=t_now["accent"],
                     activebackground=t_now["accent"], activeforeground="#000",
                     bd=0, relief="flat", highlightthickness=0,
                     cursor="hand2", anchor="w", padx=6, pady=3,
@@ -1051,34 +1092,73 @@ class MiniMartesPet:
                 ).pack(fill=tk.X, pady=(2, 0))
                 if is_open:
                     sub = tk.Frame(body, bg=t_now["bg"])
-                    sub.pack(fill=tk.X, padx=(10, 0), pady=1)
+                    sub.pack(fill=tk.X, padx=(10, 0), pady=2)
                     for it_txt, it_cmd, it_en in items:
                         add_btn(sub, it_txt, it_cmd, enabled=it_en, pady=1)
+                    if extra_builder:
+                        extra_builder(sub)
 
-            add_section("pal", "🎨 Cambiar Paleta", [
-                ("🪐 Marte Ámbar", lambda: self.set_palette("marte"), True),
-                ("🟩 Verde Game Boy", lambda: self.set_palette("verde"), True),
-                ("✨ Cyberpunk Oro", lambda: self.set_palette("cyber"), True),
-                ("❄️ Hielo Glaciar", lambda: self.set_palette("hielo"), True),
-            ])
-            add_btn(body, "👕 Armario (Disfraz)", self.open_wardrobe)
-            add_btn(body, "💬 Preguntarle algo", self.open_dialog)
-            add_btn(body, "❤️ Estado de Martes", self.open_pet_status_dialog)
-            add_btn(body, "📊 Estadísticas...", self.open_stats_dialog)
-            add_btn(body, "🏆 Logros...", self.open_achievements_dialog)
-            add_btn(body, "🤗 Acariciar a Martes", self.pet_martes)
+            # 1) Acceso directo rápido arriba
+            add_btn(body, "💬 Preguntarle algo", self.open_dialog, bg=t_now["input_bg"], fg=t_now["accent"], pady=3)
+            qa_row = tk.Frame(body, bg=t_now["bg"])
+            qa_row.pack(fill=tk.X, pady=(3, 4))
+            w_short = "🐾 Paseo" if self.is_wandering else "📌 Quieto"
+            s_short = "☀️ Activo" if self.is_sleeping else "💤 Siesta"
+            for q_txt, q_cmd in (
+                ("🤗 Mimos", self.pet_martes),
+                (w_short, self.toggle_wander),
+                (s_short, self.toggle_sleep),
+            ):
+                tk.Button(
+                    qa_row, text=q_txt, font=("Consolas", 7, "bold"),
+                    bg=t_now["input_bg"], fg=t_now["text"],
+                    activebackground=t_now["accent"], activeforeground="#000",
+                    bd=1, relief="solid", highlightthickness=0, cursor="hand2", pady=2,
+                    command=lambda fn=q_cmd: [fn(), build_items() if qm.winfo_exists() else None]
+                ).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
 
-            add_section("games", "🎮 Actividades y Juegos", [
-                ("🎲 Tirar Dado", self.start_dice_roll, True),
+            # 2) 5 secciones desplegables limpias (estilo acordeón)
+            def _pal_row(parent):
+                pf = tk.Frame(parent, bg=t_now["bg"])
+                pf.pack(fill=tk.X, padx=6, pady=(3, 1))
+                for pk, plbl in (("marte", "🪐"), ("verde", "🟩"), ("cyber", "✨"), ("hielo", "❄️")):
+                    sel = (self.current_palette == pk)
+                    tk.Button(
+                        pf, text=plbl, font=("Consolas", 8, "bold"),
+                        bg=t_now["accent"] if sel else t_now["input_bg"],
+                        fg="#000" if sel else t_now["text"],
+                        bd=1, relief="solid", cursor="hand2", pady=1,
+                        command=lambda k=pk: [self.set_palette(k), build_items() if qm.winfo_exists() else None]
+                    ).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+
+            add_section("profile", "🪐 Martes y Estilo", [
+                ("❤️ Estado de Martes", self.open_pet_status_dialog, True),
+                ("📊 Estadísticas...", self.open_stats_dialog, True),
+                ("🏆 Logros...", self.open_achievements_dialog, True),
+                ("👕 Armario (Disfraz)", self.open_wardrobe, True),
+            ], extra_builder=_pal_row)
+
+            games_items = [
+                ("🏪 Mart-Mart (Tienda)", self.open_mart_mart, True),
+            ]
+            if has_secret_shop:
+                games_items.append(("🛍️ Tienda Secreta", lambda: self.open_mart_mart(initial_tab="secret"), True))
+            games_items.append(("🛰️ Proyecto Satélite", self.open_satellite_workshop, True))
+            if has_bed:
+                games_items.append(("🛏️ Camita de Peluche", lambda: self.show_plush_bed(force_enable=bool(DEV_DEBUG)), True))
+            if has_plane:
+                games_items.append(("✈️ Avión de Escritorio (RC)", self.open_rc_plane_game, True))
+            games_items.extend([
                 ("🧠 Simón Dice", self.open_simon_minigame, True),
                 ("👾 Aplasta el Bug", self.open_bug_squash_minigame, True),
                 ("🕹️ ¡Mart-It! (Bop-It)", self.open_bopit_minigame, True),
-                ("🛰️ Proyecto Satélite", self.open_satellite_workshop, True),
+                ("🎲 Tirar Dado", self.start_dice_roll, True),
                 ("🌸 Plantar y Regar Flor", self.start_flower, True),
                 ("📦 Almacén de Flores", self.open_flower_storage, True),
-                ("🏪 Mart-Mart", self.open_mart_mart, True),
             ])
-            add_section("anims", "🎭 Animaciones y Trucos", [
+            add_section("games", "🎮 Juegos, Tienda y Objetos", games_items)
+
+            anims_items = [
                 ("🫧 Soplar Burbujas", self.start_bubbles, True),
                 ("💃 ¡A bailar!", self.start_dance, True),
                 ("🎈 Inflar Globo", self.start_balloon, True),
@@ -1086,38 +1166,52 @@ class MiniMartesPet:
                 ("⭐ Doble Backflip", lambda: self.start_backflip(force_double=True), True),
                 ("☕ Tomar Café (Pijama)" if has_pijama else "🔒 ☕ Café (Pijama)", self.start_pijama_coffee, has_pijama),
                 ("🎃 ¡BOO! Calabaza" if has_calabaza else "🔒 🎃 ¡BOO! (Calabaza)", self.start_calabaza_boo, has_calabaza),
-            ])
-            add_section("nav", "🪟 Ir a Ventana / Barra", [
+            ]
+            if sat_qm.get("coffeeover_unlocked") or DEV_DEBUG:
+                anims_items.append(("☕⚡ Sobredosis de Café", self.start_coffee_overdrive, True))
+            if sat_qm.get("retrodance_unlocked") or DEV_DEBUG:
+                anims_items.append(("🕺 Baile Retro Combo", self.start_retro_dance, True))
+            if sat_qm.get("tinymartes_unlocked") or DEV_DEBUG:
+                t_lbl = "🔬 Mini Martes: ON" if getattr(self, "tiny_mode_active", False) else "🔬 Mini Martes: OFF"
+                anims_items.append((t_lbl, self.toggle_tiny_martes, True))
+            if sat_qm.get("lowgrav_unlocked") or DEV_DEBUG:
+                g_lbl = "🌙 Baja Gravedad: ON" if getattr(self, "low_grav_active", False) else "🌙 Baja Gravedad: OFF"
+                anims_items.append((g_lbl, self.toggle_low_grav, True))
+            add_section("anims", "🎭 Animaciones y Trucos", anims_items)
+
+            add_section("nav", "🪟 Ventanas y Pantalla", [
                 ("⬇️ Barra de Tareas", self.walk_to_taskbar, True),
                 ("🪟 Elegir Ventana...", self.open_window_picker, True),
                 ("🌍 Bajar / Paseo Libre", self.clear_perch, True),
             ])
 
-            w_lbl = "🐾 Modo: Paseando (Pausar)" if self.is_wandering else "🐾 Modo: Quieto (Pasear)"
-            s_lbl = "☀️ Despertar" if self.is_sleeping else "💤 Echarse una siesta"
-            add_btn(body, w_lbl, self.toggle_wander)
-            add_btn(body, s_lbl, self.toggle_sleep)
-            add_btn(body, "🧠 Chip de Memoria IA...", self.open_memory_chip)
-            add_btn(body, "⚙️ Configuración...", self.open_settings_dialog)
-            add_btn(body, "🌐 Cerebro Online...", self.show_brain_status_dialog)
-            add_btn(body, "🔄 Buscar Actualizaciones...", self.check_for_updates_manual)
+            sys_items = [
+                ("🧠 Chip de Memoria IA...", self.open_memory_chip, True),
+                ("🌐 Cerebro Online...", self.show_brain_status_dialog, True),
+                ("⚙️ Configuración...", self.open_settings_dialog, True),
+                ("🔄 Buscar Actualizaciones...", self.check_for_updates_manual, True),
+            ]
             if DEV_DEBUG:
-                add_btn(body, "🛠️ Dev Debug (F12)", self.open_dev_debug_menu, fg="#ff7b72")
+                sys_items.append(("🛠️ Dev Debug (F12)", self.open_dev_debug_menu, True))
+            add_section("sys", "⚙️ Sistema e IA", sys_items)
 
+            # 3) Pie compacto en una sola fila: Cerrar | Salir
+            foot = tk.Frame(body, bg=t_now["bg"])
+            foot.pack(fill=tk.X, pady=(6, 2))
             tk.Button(
-                body, text="✖️ Cerrar Menú", font=("Consolas", 8, "bold"),
+                foot, text="✖️ Cerrar", font=("Consolas", 8, "bold"),
                 bg=t_now["input_bg"], fg=t_now["accent"],
                 activebackground=t_now["accent"], activeforeground="#000",
                 bd=0, relief="flat", highlightthickness=0, cursor="hand2", pady=3,
                 command=qm.destroy
-            ).pack(fill=tk.X, pady=(4, 2))
+            ).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 2))
             tk.Button(
-                body, text="❌ Salir (Cerrar Martes)", font=("Consolas", 8, "bold"),
+                foot, text="❌ Salir", font=("Consolas", 8, "bold"),
                 bg="#5c1a1a", fg="#ffffff",
                 activebackground="#8a2626", activeforeground="#ffffff",
                 bd=0, relief="flat", highlightthickness=0, cursor="hand2", pady=3,
                 command=self.quit_app
-            ).pack(fill=tk.X, pady=(0, 2))
+            ).pack(side=tk.RIGHT, expand=True, fill=tk.X, padx=(2, 0))
 
         build_items()
         qm.update_idletasks()
@@ -1490,11 +1584,14 @@ class MiniMartesPet:
         self.show_speech_bubble(phrase, duration_ms=2600, on_close=finish_sleep)
 
     def do_hop(self, height=-12.0):
-        self.hop_vel = height
+        if getattr(self, "low_grav_active", False):
+            self.hop_vel = height * 0.72
+        else:
+            self.hop_vel = height
 
     def start_dance(self):
         """Inicia el Baile Marciano (Danza rítmica de 4 frames durante 3 a 10 segundos)."""
-        if self.is_dancing or self.is_doing_balloon or self.is_doing_backflip or self.is_rolling_dice or self.is_watering_flower or self.is_blowing_bubbles or self.is_dragging:
+        if self.is_dancing or self.is_retro_dancing or self.is_coffee_overdrive or self.is_doing_balloon or self.is_doing_backflip or self.is_rolling_dice or self.is_watering_flower or self.is_blowing_bubbles or self.is_dragging:
             return
 
         if self.is_sleeping:
@@ -1549,6 +1646,278 @@ class MiniMartesPet:
             self._reposition_dialog()
 
         self.dance_tick += 1
+
+    # ── Códigos Secretos v1.4.0: COFFEEOVER, TINYMARTES, LOWGRAV, RETRODANCE ──
+
+    def start_coffee_overdrive(self):
+        """☕⚡ Código COFFEEOVER: toma café rapidísimo, tiembla, camina a 2x velocidad y luego le da sueño."""
+        if self.is_coffee_overdrive or self.is_dragging:
+            return
+        if self.is_sleeping:
+            self.wake_up()
+        self.is_dancing = False
+        self.is_retro_dancing = False
+        self._clear_retro_notes()
+        self.is_doing_balloon = False
+        self.is_doing_backflip = False
+        self.is_blowing_bubbles = False
+        self.is_drinking_coffee = False
+        self.is_doing_calabaza_boo = False
+
+        self.is_coffee_overdrive = True
+        self.coffee_over_tick = 0
+        self.coffee_over_sprite = "pijama_coffee_0"
+        self.vx = 0.0
+        self.vy = 0.0
+        self.hop_offset = 0.0
+        self.show_speech_bubble("☕⚡ ¡SOBREDOSIS DE CAFÉ! ¡A 2× VELOCIDAD!", duration_ms=2600)
+        self._update_sprite_image()
+
+    def _update_coffee_overdrive(self):
+        t = self.coffee_over_tick
+        if t >= 42:
+            self.is_coffee_overdrive = False
+            self.coffee_over_sprite = "center"
+            self.coffee_hyper_until = time.time() + 10.0
+            self._coffee_crash_pending = True
+            self.is_wandering = True
+            self.idle_pause_timer = 0
+            self.wander_timer = 0
+            self.hop_offset = 0.0
+            self.do_hop(height=-11.0)
+            self._update_sprite_image()
+            self._update_window_pos()
+            return
+
+        frame_idx = (t // 2) % 7
+        cand = f"pijama_coffee_{frame_idx}"
+        if cand in self.frames.get(self.current_palette, {}):
+            self.coffee_over_sprite = cand
+        else:
+            self.coffee_over_sprite = f"dance_{frame_idx % 4}"
+        self.hop_offset = -4.0 if (t % 4 < 2) else 0.0
+        if t % 6 == 0:
+            try:
+                import winsound
+                winsound.Beep(740 + (t * 14) % 480, 22)
+            except Exception:
+                pass
+        self._update_sprite_image()
+        self._update_window_pos()
+        self.coffee_over_tick += 1
+
+    def _get_tiny_sprite_image(self, pal, sprite_name):
+        """Genera y cachea la versión Mini Martes (60% -> 60x78 px) de cualquier sprite."""
+        key = (pal, sprite_name)
+        if key in self._tiny_frames_cache:
+            return self._tiny_frames_cache[key]
+        path = os.path.join(ASSETS_DIR, f"{pal}_{sprite_name}.png")
+        if not os.path.exists(path):
+            path = os.path.join(ASSETS_DIR, f"{pal}_center.png")
+        img_out = None
+        if os.path.exists(path):
+            try:
+                from PIL import Image, ImageTk
+                with Image.open(path) as raw:
+                    im = raw.convert("RGBA").resize((60, 78), Image.NEAREST)
+                    if os.name == "nt":
+                        px = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
+                        im.putdata([(1, 1, 1, 255) if a < 128 else ((8, 8, 8, 255) if (r, g, b) == (1, 1, 1) else (r, g, b, 255)) for r, g, b, a in px])
+                    img_out = ImageTk.PhotoImage(im, master=self.root)
+            except Exception:
+                img_out = None
+        if img_out is None:
+            base = self.frames.get(pal, {}).get(sprite_name) or self.frames.get(pal, {}).get("center")
+            if base is not None:
+                try:
+                    img_out = base.subsample(2, 2)
+                except Exception:
+                    img_out = base
+        if img_out is not None:
+            self._tiny_frames_cache[key] = img_out
+        return img_out
+
+    def toggle_tiny_martes(self, force=None, silent=False):
+        """🔬 Código TINYMARTES: alterna el modo Mini Martes (~60% tamaño: 60x78 px)."""
+        new_state = (not self.tiny_mode_active) if force is None else bool(force)
+        if new_state == self.tiny_mode_active and silent:
+            return
+        old_cx = self.pos_x + (self.win_w / 2.0)
+        old_cy = self.pos_y + (self.win_h / 2.0)
+        self.tiny_mode_active = new_state
+        if self.tiny_mode_active:
+            self.sprite_w = 60
+            self.sprite_h = 78
+        else:
+            self.sprite_w = 100
+            self.sprite_h = 130
+        self.win_w = self.sprite_w + self.padding * 2
+        self.win_h = self.sprite_h + self.padding * 2
+        self.pos_x = old_cx - (self.win_w / 2.0)
+        self.pos_y = old_cy - (self.win_h / 2.0)
+        self._clamp_to_screen()
+        try:
+            self.canvas.config(width=self.win_w, height=self.win_h)
+            self.canvas.coords(self.sprite_item, self.win_w // 2, self.win_h // 2)
+            if hasattr(self, "move_badge_img"):
+                if self.tiny_mode_active:
+                    self.canvas.coords(self.move_badge_img, 54, 34)
+                else:
+                    self.canvas.coords(self.move_badge_img, 84, 52)
+        except Exception:
+            pass
+        if not silent:
+            try:
+                d_m = self._load_economy_data()
+                s_m = self._ensure_satellite_fleet(d_m)
+                s_m["tiny_martes_active"] = self.tiny_mode_active
+                self._save_economy_data(d_m)
+            except Exception:
+                pass
+            self.do_hop(height=-9.0)
+            self.show_speech_bubble(
+                "🔬 ¡Modo Mini Martes activado! (60% tamaño)" if self.tiny_mode_active else "🪐 ¡Tamaño normal restaurado!",
+                duration_ms=2600
+            )
+        self._update_sprite_image()
+        self._update_window_pos()
+
+    def toggle_low_grav(self, force=None, silent=False):
+        """🌙 Código LOWGRAV: activa/desactiva baja gravedad lunar al saltar o soltar a Martes."""
+        new_state = (not self.low_grav_active) if force is None else bool(force)
+        self.low_grav_active = new_state
+        self.low_grav_fall_vy = 0.0
+        self.low_grav_fall_target_y = None
+        if not silent:
+            try:
+                d_g = self._load_economy_data()
+                s_g = self._ensure_satellite_fleet(d_g)
+                s_g["low_grav_active"] = self.low_grav_active
+                self._save_economy_data(d_g)
+            except Exception:
+                pass
+            self.do_hop(height=-13.0)
+            self.show_speech_bubble(
+                "🌙 ¡Baja gravedad activada! Suéltame o hazme saltar para flotar." if self.low_grav_active else "🌍 Gravedad normal restaurada.",
+                duration_ms=2800
+            )
+
+    def _clear_retro_notes(self):
+        for n in getattr(self, "retro_note_items", []):
+            try:
+                self.canvas.delete(n["id"])
+            except Exception:
+                pass
+        self.retro_note_items = []
+
+    def start_retro_dance(self):
+        """🕺🕹️ Código RETRODANCE: baile combo mezclando varios movimientos y sprites de Martes."""
+        if self.is_retro_dancing or self.is_dragging:
+            return
+        if self.is_sleeping:
+            self.wake_up()
+        self.is_dancing = False
+        self.is_coffee_overdrive = False
+        self.is_doing_balloon = False
+        self.is_doing_backflip = False
+        self.is_blowing_bubbles = False
+        self.is_drinking_coffee = False
+        self.is_doing_calabaza_boo = False
+
+        self._clear_retro_notes()
+        self.is_retro_dancing = True
+        self.retro_dance_tick = 0
+        self.retro_dance_sprite = "dance_0"
+        self.vx = 0.0
+        self.vy = 0.0
+        self.hop_offset = 0.0
+        self.show_speech_bubble("🕺🕹️ ¡RETRODANCE! ¡Combo de pasos retro activado!", duration_ms=2600)
+        self._update_sprite_image()
+
+    def _update_retro_dance(self):
+        t = self.retro_dance_tick
+        if t >= 195:
+            self.is_retro_dancing = False
+            self.retro_dance_sprite = "center"
+            self.current_dir = "center"
+            self.hop_offset = 0.0
+            self._clear_retro_notes()
+            self.alert_duration = 22
+            self.do_hop(height=-13.0)
+            self._update_sprite_image()
+            self._update_window_pos()
+            return
+
+        # Coreografía combinando múltiples sets de sprites
+        if t < 48:
+            # Compás 1: Groove clásico
+            seq = ["dance_0", "dance_1", "dance_2", "dance_3"]
+            idx = (t // 6) % len(seq)
+            sp = seq[idx]
+            self.hop_offset = -5.0 if (idx % 2 == 1) else 1.0
+            beat_freq = [523, 659, 784, 659][idx]
+        elif t < 88:
+            # Compás 2: Giro acrobático 360° en el aire
+            seq = ["flip_45", "flip_90", "flip_135", "flip_180", "flip_225", "flip_270", "flip_315", "center"]
+            idx = ((t - 48) // 5) % len(seq)
+            sp = seq[idx]
+            phase = ((t - 48) % 40) / 40.0
+            self.hop_offset = -22.0 * math.sin(phase * math.pi)
+            beat_freq = 880 + idx * 55
+        elif t < 136:
+            # Compás 3: Combo Mart-It / poses rítmicas
+            seq = ["bopit_jump", "left", "bopit_gira", "right", "bopit_tira", "up", "bopit_pulsa", "dance_2"]
+            idx = ((t - 88) // 6) % len(seq)
+            sp = seq[idx]
+            self.hop_offset = -8.0 if (idx % 2 == 0) else 0.0
+            beat_freq = [587, 659, 784, 880, 988, 880, 784, 1046][idx]
+        elif t < 176:
+            # Compás 4: Finale burbujas + globo + groove
+            seq = ["bubble_2", "bubble_4", "dance_1", "balloon_3", "balloon_5", "dance_3", "dance_0", "dance_2"]
+            idx = ((t - 136) // 5) % len(seq)
+            sp = seq[idx]
+            self.hop_offset = -6.0 * abs(math.sin((t - 136) * 0.25))
+            beat_freq = [659, 784, 988, 1046, 1175, 1046, 988, 1318][idx]
+        else:
+            # Remate final
+            sp = "alert" if t < 186 else "center"
+            self.hop_offset = -10.0 if t < 186 else 0.0
+            beat_freq = 1318
+
+        pal_frames = self.frames.get(self.current_palette, {})
+        self.retro_dance_sprite = sp if sp in pal_frames else "dance_0"
+
+        if t % 6 == 0:
+            try:
+                import winsound
+                winsound.Beep(beat_freq, 28)
+            except Exception:
+                pass
+
+        # Notas musicales retro flotantes sobre el canvas
+        if t % 10 == 0:
+            tx = random.randint(14, max(18, self.win_w - 14))
+            ty = random.randint(16, max(20, self.win_h // 2))
+            sym = random.choice(["♪", "♫", "★", "✦"])
+            col = random.choice(["#ffd54f", "#58d5ff", "#ff66cc", "#58ff8a"])
+            nid = self.canvas.create_text(tx, ty, text=sym, font=("Consolas", 10, "bold"), fill=col)
+            self.retro_note_items.append({"id": nid, "life": 24, "vx": random.uniform(-0.7, 0.7), "vy": -1.1})
+
+        alive = []
+        for n in self.retro_note_items:
+            self.canvas.move(n["id"], n["vx"], n["vy"])
+            n["life"] -= 1
+            if n["life"] > 0:
+                alive.append(n)
+            else:
+                self.canvas.delete(n["id"])
+        self.retro_note_items = alive
+
+        self._update_sprite_image()
+        self._update_window_pos()
+        if self.dialog_window and self.dialog_window.winfo_exists():
+            self._reposition_dialog()
+        self.retro_dance_tick += 1
 
     def start_dice_roll(self, target_result=None):
         """Inicia el lanzamiento del dado (1 al 6): 3 frames de tiro, 2 de mezclado y el resultado final."""
@@ -2034,88 +2403,57 @@ class MiniMartesPet:
             frags = eco.get("inventory", {}).get("code_fragments", 0)
             return f"Tienes **{coins} 🪙 Mart-Coins**, **{fl_cnt} 🌸 flores** cosechadas y **{frags} 🧩 fragmentos de código**, {who}."
 
-        # 4. Saludos con nombre + hora del día
-        if any(k in q_lower for k in ["hola", "buenos dias", "buenos días", "buenas tardes", "buenas noches", "hey", "holi", "que ondas", "qué onda"]):
-            hr = int(time.strftime("%H"))
-            saludo = "¡Buenos días" if 5 <= hr < 12 else ("¡Buenas tardes" if 12 <= hr < 19 else "¡Buenas noches")
-            extra = f" (¡Recuerdo que {random.choice(facts)}!)" if facts and random.random() < 0.45 else ""
-            return f"{saludo}, {who}! 🪐✨ Qué gusto verte por aquí.{extra}"
+        # 4. Motor Conversacional Propio (martes_cerebro.py — Paso 1)
+        # Reacciona brevemente al disfraz si preguntan cómo está Martes
+        if eq.get("pijama") and any(k in q_lower for k in ["como estas", "cómo estás", "que tal", "qué tal"]):
+            return f"Cómodo con mi pijama estelar, {who}. Listo para un café tranquilo."
+        if eq.get("calabaza") and any(k in q_lower for k in ["como estas", "cómo estás", "que tal", "qué tal"]):
+            return f"En modo espectral con mi calabaza, {who}. Sobrio pero inquietante."
 
-        # 5. Estado de ánimo de Martes (reactivo a su disfraz)
-        if any(k in q_lower for k in ["como estas", "cómo estás", "que tal", "qué tal", "todo bien", "como te sientes"]):
-            if eq.get("pijama"):
-                return f"¡Súper cómodo con mi pijama estelar, {who}! 👕☕ Listo para un cafecito caliente."
-            if eq.get("calabaza"):
-                return f"¡En modo súper espeluznante con mi calabaza, {who}! 🎃👻 ¿Te asusto?"
-            return random.choice([
-                f"¡Al 100% de batería marciana, {who}! 🔋✨ ¿Jugamos Simón Dice o Aplasta el Bug?",
-                f"¡De maravilla, {who}! Vigilando tus ventanas y listo para lo que necesites. 🪐",
-            ])
-
-        # 6. Ánimo del usuario
-        if any(k in q_lower for k in ["cansado", "sueño", "sueno", "agotado", "estresado", "triste", "mal dia", "mal día"]):
-            return random.choice([
-                f"Ánimo, {who} 💚 Toma agua, estira un poco las piernas y si quieres tómate un cafecito conmigo ☕",
-                f"¡Tú puedes con todo, {who}! 🪐✨ Si necesitas un respiro, échate una partida rápida a las burbujas o flores.",
-            ])
-        if any(k in q_lower for k in ["aburrido", "aburrida", "que hago", "qué hago"]):
-            return f"¡Nada de aburrirse, {who}! 🎮 Prueba **Simón Dice (4 Luces)**, **Aplasta el Bug** o pídemelo diciendo *'haz un doble backflip'* 🤸"
-        if any(k in q_lower for k in ["programando", "estudiando", "trabajando", "tarea", "codigo"]):
-            return random.choice([
-                f"¡Modo productividad activado, {who}! 💻🚀 Aquí me quedo quieto en una esquina haciéndote compañía.",
-                f"¡Éxitos con eso, {who}! Si salen bugs, recuerda que podemos aplastarlos en **Duck-OS Depurador** 👾",
-            ])
-
-        # 7. Chistes ampliados
-        if any(k in q_lower for k in ["chiste", "cuentame un chiste", "cuéntame un chiste", "gracioso", "hazme reir", "hazme reír"]):
-            chistes = [
-                "¿Por qué los marcianos nunca juegan al escondite? ¡Porque en Marte solo hay polvo rojo para taparse! 🪐",
-                "¿Qué le dice un astronauta a un satélite descompuesto? 'No te pongas en órbita dramática'. 🚀",
-                "¿Por qué me llamo Martes? ¡Porque los Lunes dan flojera y el Miércoles ya queda muy lejos! 😄",
-                "¿Cuál es el colmo de un programador marciano? Tener miedo a las ventanas... ¡y vivir en Windows! 💻",
-                "¿Qué hace una abeja en el espacio? ¡Zzz-umbido orbital! 🐝🪐",
-                "—¿Por qué tu código funciona? —No lo sé. —¿Y por qué ayer no funcionaba? —¡Tampoco lo sé! 👾",
-            ]
-            return random.choice(chistes)
-
-        # 8. Datos curiosos / Tips espaciales y tech
-        if any(k in q_lower for k in ["dato", "curiosidad", "sabias que", "sabías qué", "tip", "consejo"]):
-            datos = [
-                "🪐 Dato marciano: En Marte, los atardeceres se ven **azules** en lugar de rojos por cómo el polvo filtra la luz.",
-                "👾 Dato tech: El primer 'bug' informático real fue una polilla atrapada en un relé de la computadora Harvard Mark II en 1947.",
-                "🚀 Dato espacial: Un día en Marte dura **24 horas y 37 minutos**... ¡casi igual que en la Tierra!",
-                "💡 Tip de escritorio: Puedes decirme *'ve a [nombre de ventana]'* o *'barra de tareas'* para que camine hasta allá.",
-                "☕ Dato curioso: Los astronautas toman café en bolsas selladas con popote especial para que no flote en gotas.",
-            ]
-            return random.choice(datos)
-
-        # 9. Adivinanzas
+        # 5. Adivinanzas rápidas
         if any(k in q_lower for k in ["adivinanza", "acertijo"]):
             return random.choice([
-                "🧩 Adivinanza: Tiene teclas pero no abre puertas, tiene espacio pero no está en el universo... ¡El teclado! ⌨️",
-                "🧩 Adivinanza: Me ves en tu pantalla, doy saltos mortales y me encanta el café en pijama... ¿Quién soy? ¡Yo, Martes! 🪐",
+                "Tiene teclas pero no abre puertas, tiene espacio pero no orbita... el teclado.",
+                "Me ves en tu pantalla, doy saltos mortales y tomo café en pijama. Soy yo, Martes.",
             ])
 
-        # 10. Despedidas / cariño / ayuda
-        if any(k in q_lower for k in ["adios", "adiós", "chao", "hasta luego", "nos vemos", "bye"]):
-            return f"¡Hasta luego, {who}! 👋🪐 Aquí sigo cuidando tu escritorio por si me necesitas."
-        if any(k in q_lower for k in ["gracias", "te quiero", "buen chico", "lindo", "genial", "crack", "pro"]):
-            return f"¡Gracias, {who}! ✨ Tú sí que eres genial. ¡Me encanta estar en tu escritorio!"
-        if any(k in q_lower for k in ["quien eres", "quién eres", "como te llamas", "cómo te llamas"]):
-            return f"¡Soy **Martes** 🪐, tu compañero pixel-art! Me acuerdo de ti ({who}) gracias a mi Chip de Memoria 🧠."
-        if any(k in q_lower for k in ["que sabes hacer", "qué sabes hacer", "habilidades", "ayuda", "comandos"]):
-            return (
-                "¡Muchísimas cosas! 🪐 Dime: *'tira un dado'*, *'planta una flor'*, *'doble backflip'*, *'simón dice'*, "
-                "*'aplasta el bug'*, *'armario'*, *'ve a Chrome'*, *'barra de tareas'*, *'recuerda que...'* o *'qué hora es'*."
-            )
+        try:
+            cerebro = getattr(self, "_cerebro_martes", None)
+            if cerebro is None:
+                import martes_cerebro as _mc
+                cerebro = _mc.CerebroMartes(
+                    user_name=uname,
+                    mem_path=os.path.join(EXE_DIR, "martes_cerebro_mem.json"),
+                    conv_path=os.path.join(EXE_DIR, "martes_conversaciones.json"),
+                )
+                self._cerebro_martes = cerebro
+            elif uname and cerebro.user_name != uname:
+                cerebro.user_name = uname
+            reply, meta = cerebro.responder(question, return_meta=True)
+            if meta.get("intent") == "presentacion" and meta.get("user_name"):
+                mem["user_name"] = meta["user_name"]
+                self._save_memory(mem)
+            elif meta.get("intent") == "guardar_memoria" and meta.get("fact"):
+                if meta["fact"] not in facts:
+                    facts.append(meta["fact"])
+                    mem["facts"] = facts[-40:]
+                    self._save_memory(mem)
+            # Guardar conversación de escritorio automáticamente
+            cerebro.save_current_conversation()
+            if meta.get("intent") != "desconocido":
+                return reply
+            if facts and random.random() < 0.35:
+                return f"{reply} (Por cierto, sigo recordando que {random.choice(facts)}.)"
+            return reply
+        except Exception:
+            pass
 
-        # 11. Respuesta inteligente por defecto (usa la memoria si tiene algún dato!)
+        # Fallback básico si martes_cerebro.py no está junto al script
         if facts and random.random() < 0.5:
-            return f"¡Interesante, {who}! 🤖 Por cierto, sigo recordando en mi chip que *{random.choice(facts)}* 🧠✨"
+            return f"Interesante, {who}. Sigo recordando en mi chip que {random.choice(facts)}."
         return random.choice([
-            f"¡Te escucho, {who}! 🪐✨ ¿Quieres que charlemos, te cuente un chiste o juguemos algo?",
-            f"¡Recibido en mis circuitos, {who}! 📡 Si quieres que guarde algo importante, dime *'recuerda que...'*.",
-            f"¡Qué buena onda, {who}! 👾 Recuerda que también podemos jugar **Aplasta el Bug** o **Simón Dice**.",
+            f"Te escucho, {who}. ¿Charlamos, te cuento un chiste o probamos un dato curioso?",
+            f"Recibido, {who}. Si quieres guardar algo en mi memoria, dime 'recuerda que...'.",
         ])
 
     def _get_economy_path(self):
@@ -8317,19 +8655,19 @@ class MiniMartesPet:
             cv.create_text(sx + 34, 92, text="?", font=("Consolas", 18, "bold"), fill="#ffd54f")
             cv.create_text(sx + 34, 114, text="PRONTO", font=("Consolas", 6, "bold"), fill="#cb97a9")
 
-        badge_bg = cv.create_rectangle(96, 130, 276, 152, fill="#170a24", outline="#58ff8a", width=1)
+        badge_bg = cv.create_rectangle(82, 130, 290, 152, fill="#170a24", outline="#58ff8a", width=1)
         badge_txt = cv.create_text(
             186, 141,
-            text="🔑 LLAVE GUARDADA (v1.3.5)",
+            text="🔓 TIENDA SECRETA ABIERTA (v1.4.0)",
             font=("Consolas", 7, "bold"), fill="#58ff8a"
         )
 
         reward_txt = (
             "🎉 ¡Código SECTSTORE descifrado! Recibiste +50 🪙.\n"
-            "Tu llave de la Tienda Secreta quedó guardada para la actualización v1.3.5."
+            "La pestaña «🛍️ SECRETO» ya está abierta dentro de Mart-Mart."
             if first_time else
-            "🔑 Ya tienes la llave de la Tienda Secreta guardada (+50 🪙 ya cobrados).\n"
-            "La nueva sección secreta abrirá sus puertas en la v1.3.5."
+            "🔑 Tu Tienda Secreta ya está abierta en Mart-Mart (+50 🪙 ya cobrados).\n"
+            "Descifra códigos especiales en la Radio para desbloquear nuevos artículos."
         )
         msg_lbl = tk.Label(
             inner, text=reward_txt,
@@ -8339,15 +8677,22 @@ class MiniMartesPet:
         msg_lbl.pack(fill=tk.X, padx=10, pady=(0, 6))
 
         tk.Label(
-            inner, text="🚧 Inventario secreto en preparación rumbo a v1.3.5...",
-            font=("Consolas", 7, "bold"), fg="#ffd54f", bg="#170a24"
+            inner, text="🛍️ ¡Sección secreta activa en Mart-Mart!",
+            font=("Consolas", 7, "bold"), fg="#58ff8a", bg="#170a24"
         ).pack(anchor="w", padx=12, pady=(0, 4))
 
+        btn_row = tk.Frame(inner, bg="#170a24")
+        btn_row.pack(fill=tk.X, padx=10, pady=(0, 8))
         tk.Button(
-            inner, text="Cerrar", font=("Consolas", 8, "bold"),
+            btn_row, text="🛍️ Abrir Tienda Secreta", font=("Consolas", 8, "bold"),
+            bg="#cb97a9", fg="#170a24", bd=0, cursor="hand2", padx=10, pady=4,
+            command=lambda: [sw.destroy(), self.open_mart_mart(initial_tab="secret")]
+        ).pack(side=tk.LEFT)
+        tk.Button(
+            btn_row, text="Cerrar", font=("Consolas", 8, "bold"),
             bg="#ffd54f", fg="#000000", bd=0, cursor="hand2", padx=12, pady=4,
             command=sw.destroy
-        ).pack(anchor="e", padx=10, pady=(0, 8))
+        ).pack(side=tk.RIGHT)
 
         s_st = {"tick": 0}
         def anim_store():
@@ -8362,6 +8707,483 @@ class MiniMartesPet:
         anim_store()
         sw.bind("<Escape>", lambda e: sw.destroy())
         sw.focus_force()
+
+    def _get_secret_store_catalog(self):
+        """Catálogo modular de la Tienda Secreta (SECTSTORE — v1.4.0+, expandible)."""
+        return [
+            {
+                "id": "rc_plane",
+                "name": "✈️ Avión de Escritorio (Control Remoto)",
+                "price": 120,
+                "unlock_key": "chaseplane_unlocked",
+                "hint": "Código #11",
+                "desc": "Minijuego de avión a control remoto sobre tu escritorio: arranca, acelera/frena, gira 360° y aterriza con el teclado.",
+                "use_label": "✈️ Volar Avión",
+                "on_use": self.open_rc_plane_game,
+            },
+        ]
+
+    def open_chaseplane_window(self, first_time=False):
+        """✈️ Código secreto CHASEPLANE: desbloquea el Avión de Escritorio (RC) en la Tienda Secreta."""
+        if hasattr(self, "chaseplane_win") and self.chaseplane_win and self.chaseplane_win.winfo_exists():
+            try:
+                self.chaseplane_win.destroy()
+            except Exception:
+                pass
+
+        cw_top = tk.Toplevel(self.root)
+        self.chaseplane_win = cw_top
+        cw_top.title("CHASEPLANE - Avión RC Desbloqueado")
+        cw_top.attributes("-topmost", True)
+        cw_top.overrideredirect(True)
+        cw_top.config(bg="#58d5ff")
+
+        pw, ph = 396, 306
+        px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
+        py = max(10, int(self.pos_y - ph - 10))
+        cw_top.geometry(f"{pw}x{ph}+{px}+{py}")
+
+        def start_drag(e):
+            cw_top._dx, cw_top._dy = e.x, e.y
+        def do_drag(e):
+            cw_top.geometry(f"+{cw_top.winfo_x() + e.x - cw_top._dx}+{cw_top.winfo_y() + e.y - cw_top._dy}")
+
+        inner = tk.Frame(cw_top, bg="#0d1824")
+        inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+        top_f = tk.Frame(inner, bg="#0d1824")
+        top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
+        tl = tk.Label(top_f, text="✈️📡 CHASEPLANE — AVIÓN RC", font=("Consolas", 8, "bold"),
+                      fg="#58d5ff", bg="#0d1824")
+        tl.pack(side=tk.LEFT)
+        for w_d in (top_f, tl):
+            w_d.bind("<Button-1>", start_drag)
+            w_d.bind("<B1-Motion>", do_drag)
+        cb = tk.Label(top_f, text="✕", font=("Consolas", 11, "bold"), fg="#58d5ff", bg="#0d1824", cursor="hand2")
+        cb.pack(side=tk.RIGHT)
+        cb.bind("<Button-1>", lambda e: cw_top.destroy())
+
+        cv = tk.Canvas(inner, width=372, height=136, bg="#07111a", highlightthickness=1, highlightbackground="#2a6f97")
+        cv.pack(padx=10, pady=(0, 6))
+        # Pista de aterrizaje pixel art
+        cv.create_rectangle(14, 96, 358, 122, fill="#1a2530", outline="#2a6f97", width=1)
+        for rx in range(28, 344, 34):
+            cv.create_rectangle(rx, 107, rx + 18, 111, fill="#ffd54f", outline="")
+
+        plane_path = os.path.join(ASSETS_DIR, "rc_plane.png")
+        p_img = None
+        if os.path.exists(plane_path):
+            try:
+                p_img = tk.PhotoImage(file=plane_path, master=self.root)
+                cw_top._plane_img = p_img
+            except Exception:
+                p_img = None
+        if p_img:
+            plane_item = cv.create_image(60, 56, image=p_img)
+        else:
+            plane_item = cv.create_text(60, 56, text="✈️", font=("Consolas", 26), fill="#ffd54f")
+
+        d_now = self._load_economy_data()
+        sat_now = self._ensure_satellite_fleet(d_now)
+        ss_open = bool(sat_now.get("sectstore_unlocked", False)) or bool(DEV_DEBUG)
+        msg = (
+            "🎉 ¡Código CHASEPLANE descifrado!\n"
+            "El «✈️ Avión de Escritorio (Control Remoto)» ya está disponible para comprar en la Tienda Secreta."
+            if first_time else
+            "✈️ El «Avión de Escritorio (Control Remoto)» ya está desbloqueado en tu Tienda Secreta."
+        )
+        tk.Label(
+            inner, text=msg, font=("Consolas", 7), fg="#e0f4ff", bg="#132638",
+            bd=1, relief="solid", padx=8, pady=6, wraplength=360, justify=tk.LEFT, anchor="w"
+        ).pack(fill=tk.X, padx=10, pady=(0, 6))
+
+        btn_r = tk.Frame(inner, bg="#0d1824")
+        btn_r.pack(fill=tk.X, padx=10, pady=(0, 8))
+        if ss_open:
+            tk.Button(
+                btn_r, text="🛍️ Ir a Tienda Secreta", font=("Consolas", 8, "bold"),
+                bg="#ffd54f", fg="#000000", bd=0, cursor="hand2", padx=10, pady=4,
+                command=lambda: [cw_top.destroy(), self.open_mart_mart(initial_tab="secret")]
+            ).pack(side=tk.LEFT)
+        else:
+            tk.Label(btn_r, text="🔒 Abre primero la Tienda Secreta (SECTSTORE)",
+                     font=("Consolas", 7), fg="#cb97a9", bg="#0d1824").pack(side=tk.LEFT)
+        tk.Button(
+            btn_r, text="Cerrar", font=("Consolas", 8, "bold"),
+            bg="#2a6f97", fg="#ffffff", bd=0, cursor="hand2", padx=12, pady=4,
+            command=cw_top.destroy
+        ).pack(side=tk.RIGHT)
+
+        p_st = {"x": 50}
+        def anim_fly():
+            if not cw_top.winfo_exists() or not cv.winfo_exists():
+                return
+            p_st["x"] = (p_st["x"] + 6) % 410
+            cy = 52 + int(math.sin(p_st["x"] * 0.06) * 8)
+            cv.coords(plane_item, p_st["x"] - 20, cy)
+            cw_top.after(40, anim_fly)
+        anim_fly()
+        cw_top.bind("<Escape>", lambda e: cw_top.destroy())
+        cw_top.focus_force()
+
+    def open_rc_plane_game(self):
+        """✈️ Minijuego Avión de Escritorio a Control Remoto (v1.4.0): arranca, acelera/frena, gira 360° y aterriza."""
+        for attr in ("rc_plane_win", "rc_hud_win"):
+            w_old = getattr(self, attr, None)
+            if w_old and w_old.winfo_exists():
+                try:
+                    w_old.destroy()
+                except Exception:
+                    pass
+
+        theme = PALETTE_THEMES[self.current_palette]
+        trans_col = "#010101"
+
+        # 1. Ventana flotante transparente del avión sobre el escritorio
+        pw = tk.Toplevel(self.root)
+        self.rc_plane_win = pw
+        pw.title("Avión RC - Martes")
+        pw.overrideredirect(True)
+        pw.attributes("-topmost", True)
+        pw.config(bg=trans_col)
+        try:
+            pw.attributes("-transparentcolor", trans_col)
+        except Exception:
+            pass
+
+        box = 72
+        p_cv = tk.Canvas(pw, width=box, height=box, bg=trans_col, highlightthickness=0)
+        p_cv.pack(fill=tk.BOTH, expand=True)
+
+        # Cargar spritesheets 3D prerenderizados del Mini Jet (4 paletas x 36 ángulos x 3 inclinaciones, 60x60)
+        sheet_pil_cache = {}
+        frame_tk_cache = {}
+        fallback_tk = None
+        fb_path = os.path.join(ASSETS_DIR, "rc_plane.png")
+        if os.path.exists(fb_path):
+            try:
+                fallback_tk = tk.PhotoImage(file=fb_path, master=self.root)
+            except Exception:
+                fallback_tk = None
+
+        def _load_sheet_pil(pal_k):
+            if pal_k in sheet_pil_cache:
+                return sheet_pil_cache[pal_k]
+            sp = os.path.join(ASSETS_DIR, f"{pal_k}_rc_plane_sheet.png")
+            if not os.path.exists(sp):
+                sp = os.path.join(ASSETS_DIR, "marte_rc_plane_sheet.png")
+            im_s = None
+            if os.path.exists(sp):
+                try:
+                    from PIL import Image
+                    with Image.open(sp) as raw_s:
+                        im_s = raw_s.convert("RGBA")
+                except Exception:
+                    im_s = None
+            sheet_pil_cache[pal_k] = im_s
+            return im_s
+
+        def get_plane_frame(ang_idx, bank_row=0, pal_key=None):
+            pk = pal_key or self.current_palette
+            ck = (pk, int(ang_idx) % 36, int(bank_row) % 3)
+            if ck in frame_tk_cache:
+                return frame_tk_cache[ck]
+            sh = _load_sheet_pil(pk)
+            if sh is not None:
+                try:
+                    from PIL import ImageTk
+                    fw = sh.width // 36
+                    fh = sh.height // 3
+                    x0 = ck[1] * fw
+                    y0 = ck[2] * fh
+                    crop = sh.crop((x0, y0, x0 + fw, y0 + fh))
+                    if os.name == "nt":
+                        px_s = list(crop.get_flattened_data()) if hasattr(crop, "get_flattened_data") else list(crop.getdata())
+                        crop.putdata([(1, 1, 1, 255) if a < 128 else ((8, 8, 8, 255) if (r, g, b) == (1, 1, 1) else (r, g, b, 255)) for r, g, b, a in px_s])
+                    ph_img = ImageTk.PhotoImage(crop, master=self.root)
+                    frame_tk_cache[ck] = ph_img
+                    return ph_img
+                except Exception:
+                    pass
+            return fallback_tk
+
+        init_pal = self.current_palette
+        init_img = get_plane_frame(0, bank_row=0, pal_key=init_pal)
+        pw._plane_img_ref = init_img
+        if init_img is not None:
+            plane_item = p_cv.create_image(box // 2, box // 2, image=init_img)
+        else:
+            plane_item = p_cv.create_polygon(18, 26, 54, 36, 18, 46, 26, 36, fill="#d68e49", outline="#1e0f0a", width=2)
+        shadow_item = p_cv.create_oval(20, 54, 52, 62, fill="#1a1a24", outline="", state="normal")
+        p_cv.tag_lower(shadow_item)
+
+        state = {
+            "x": float(max(40, min(self.pos_x - 90, self.screen_w - box - 40))),
+            "y": float(max(40, min(self.pos_y + 30, self.screen_h - box - 60))),
+            "angle": 0.0,       # grados (0=derecha, 90=abajo, 180=izquierda, 270=arriba)
+            "speed": 0.0,       # 0.0 .. 11.0 px/frame
+            "max_speed": 11.0,
+            "mode": "parked",   # parked | takeoff | flying | landing
+            "altitude": 0.0,    # 0.0 (suelo) .. 1.0 (en vuelo)
+            "keys": set(),
+            "chase_martes": False,
+            "last_frame_key": (init_pal, 0, 0),
+            "tick": 0,
+        }
+        pw.geometry(f"{box}x{box}+{int(state['x'])}+{int(state['y'])}")
+
+        # 2. Control Remoto HUD flotante (captura teclado y permite botones clicables)
+        hud = tk.Toplevel(self.root)
+        self.rc_hud_win = hud
+        hud.title("Control Remoto — Avión RC")
+        hud.attributes("-topmost", True)
+        hud.overrideredirect(True)
+        hud.config(bg="#58d5ff")
+
+        hw, hh = 286, 224
+        hx = max(12, min(int(self.pos_x + self.win_w + 16), self.screen_w - hw - 12))
+        hy = max(12, min(int(self.pos_y - 40), self.screen_h - hh - 40))
+        hud.geometry(f"{hw}x{hh}+{hx}+{hy}")
+
+        def h_start_drag(e):
+            hud._dx, hud._dy = e.x, e.y
+        def h_do_drag(e):
+            nx = max(6, min(hud.winfo_x() + e.x - hud._dx, self.screen_w - hw - 6))
+            ny = max(6, min(hud.winfo_y() + e.y - hud._dy, self.screen_h - hh - 6))
+            hud.geometry(f"+{nx}+{ny}")
+
+        def close_all():
+            for w_c in (pw, hud):
+                if w_c and w_c.winfo_exists():
+                    try:
+                        w_c.destroy()
+                    except Exception:
+                        pass
+            self.rc_plane_win = None
+            self.rc_hud_win = None
+
+        inner = tk.Frame(hud, bg=theme["bg"])
+        inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+        top_f = tk.Frame(inner, bg=theme["bg"])
+        top_f.pack(fill=tk.X, padx=8, pady=(6, 4))
+        tl = tk.Label(top_f, text="🕹️ CONTROL REMOTO — AVIÓN RC", font=("Consolas", 8, "bold"),
+                      fg="#58d5ff", bg=theme["bg"])
+        tl.pack(side=tk.LEFT)
+        for wd in (top_f, tl):
+            wd.bind("<Button-1>", h_start_drag)
+            wd.bind("<B1-Motion>", h_do_drag)
+        cb = tk.Label(top_f, text="✕", font=("Consolas", 11, "bold"), fg="#ff7b72", bg=theme["bg"], cursor="hand2")
+        cb.pack(side=tk.RIGHT)
+        cb.bind("<Button-1>", lambda e: close_all())
+
+        # Telemetría en vivo
+        tel_f = tk.Frame(inner, bg=theme["input_bg"], bd=1, relief="solid")
+        tel_f.pack(fill=tk.X, padx=8, pady=(0, 6))
+        status_lbl = tk.Label(tel_f, text="ESTADO: 🅿️ APAGADO", font=("Consolas", 8, "bold"),
+                              fg="#ffd54f", bg=theme["input_bg"], anchor="w")
+        status_lbl.pack(fill=tk.X, padx=6, pady=(4, 1))
+        speed_lbl = tk.Label(tel_f, text="VELOCIDAD: 0%   |   RUMBO: 0°", font=("Consolas", 7),
+                             fg=theme["text"], bg=theme["input_bg"], anchor="w")
+        speed_lbl.pack(fill=tk.X, padx=6, pady=(0, 2))
+        bar_cv = tk.Canvas(tel_f, width=250, height=10, bg="#0b141e", highlightthickness=0)
+        bar_cv.pack(padx=6, pady=(0, 5))
+        bar_fill = bar_cv.create_rectangle(0, 0, 0, 10, fill="#58ff8a", outline="")
+
+        def toggle_engine():
+            m = state["mode"]
+            if m in ("parked", "landing"):
+                state["mode"] = "takeoff"
+                if state["speed"] < 2.2:
+                    state["speed"] = 2.2
+            else:
+                state["mode"] = "landing"
+            hud.focus_force()
+
+        def toggle_chase():
+            state["chase_martes"] = not state["chase_martes"]
+            chase_btn.config(
+                bg="#58ff8a" if state["chase_martes"] else theme["input_bg"],
+                fg="#000000" if state["chase_martes"] else theme["text"]
+            )
+            hud.focus_force()
+
+        # Botones interactivos (también sirven con ratón)
+        row_a = tk.Frame(inner, bg=theme["bg"])
+        row_a.pack(fill=tk.X, padx=8, pady=(0, 4))
+        eng_btn = tk.Button(row_a, text="🚀 Arrancar / Aterrizar [Espacio]", font=("Consolas", 7, "bold"),
+                            bg="#58d5ff", fg="#07131b", bd=0, cursor="hand2", pady=4, command=toggle_engine)
+        eng_btn.pack(fill=tk.X)
+
+        row_b = tk.Frame(inner, bg=theme["bg"])
+        row_b.pack(fill=tk.X, padx=8, pady=(0, 4))
+        def _bind_hold(btn, key_name):
+            btn.bind("<ButtonPress-1>", lambda e: state["keys"].add(key_name))
+            btn.bind("<ButtonRelease-1>", lambda e: state["keys"].discard(key_name))
+        for txt_b, kn in (("⬅️ A", "left"), ("⬆️ W+", "up"), ("⬇️ S-", "down"), ("➡️ D", "right")):
+            b_ctl = tk.Button(row_b, text=txt_b, font=("Consolas", 7, "bold"),
+                              bg=theme["input_bg"], fg=theme["text"], bd=1, relief="solid", cursor="hand2", pady=3)
+            b_ctl.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+            _bind_hold(b_ctl, kn)
+
+        row_c = tk.Frame(inner, bg=theme["bg"])
+        row_c.pack(fill=tk.X, padx=8, pady=(0, 4))
+        chase_btn = tk.Button(row_c, text="🪐 Martes persigue", font=("Consolas", 7, "bold"),
+                              bg=theme["input_bg"], fg=theme["text"], bd=1, relief="solid", cursor="hand2", pady=2,
+                              command=toggle_chase)
+        chase_btn.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 3))
+        tk.Button(row_c, text="✕ Guardar", font=("Consolas", 7, "bold"),
+                  bg="#3a1654", fg="#ffd54f", bd=0, cursor="hand2", padx=10, pady=3,
+                  command=close_all).pack(side=tk.RIGHT)
+
+        tk.Label(
+            inner, text="[Espacio] Motor · [W/S] Vel · [A/D] Girar",
+            font=("Consolas", 6), fg=theme["border"], bg=theme["bg"]
+        ).pack(pady=(0, 4))
+
+        # Bindings de teclado (en HUD y en el avión)
+        KEY_MAP = {
+            "w": "up", "up": "up",
+            "s": "down", "down": "down",
+            "a": "left", "left": "left",
+            "d": "right", "right": "right",
+        }
+        def on_key_down(e):
+            ks = (e.keysym or "").lower()
+            if ks in ("space", "e", "return"):
+                toggle_engine()
+                return
+            if ks == "escape":
+                close_all()
+                return
+            if ks in KEY_MAP:
+                state["keys"].add(KEY_MAP[ks])
+
+        def on_key_up(e):
+            ks = (e.keysym or "").lower()
+            if ks in KEY_MAP:
+                state["keys"].discard(KEY_MAP[ks])
+
+        for w_k in (hud, pw):
+            w_k.bind("<KeyPress>", on_key_down)
+            w_k.bind("<KeyRelease>", on_key_up)
+
+        # Exponer helpers para pruebas/debug
+        hud._rc_state = state
+        hud._rc_toggle_engine = toggle_engine
+
+        def tick_plane():
+            if not pw.winfo_exists() or not hud.winfo_exists():
+                return
+            state["tick"] += 1
+            keys = state["keys"]
+            mode = state["mode"]
+
+            if mode == "takeoff":
+                state["speed"] = min(state["max_speed"], state["speed"] + 0.18)
+                state["altitude"] = min(1.0, state["altitude"] + 0.04)
+                if state["altitude"] >= 1.0 and state["speed"] >= 4.2:
+                    state["mode"] = "flying"
+            elif mode == "flying":
+                if "up" in keys:
+                    state["speed"] = min(state["max_speed"], state["speed"] + 0.28)
+                if "down" in keys:
+                    state["speed"] = max(1.8, state["speed"] - 0.28)
+                if "left" in keys:
+                    state["angle"] = (state["angle"] - 5.5) % 360.0
+                if "right" in keys:
+                    state["angle"] = (state["angle"] + 5.5) % 360.0
+            elif mode == "landing":
+                state["speed"] = max(0.0, state["speed"] - 0.22)
+                state["altitude"] = max(0.0, state["altitude"] - 0.045)
+                if "left" in keys and state["speed"] > 0.6:
+                    state["angle"] = (state["angle"] - 3.0) % 360.0
+                if "right" in keys and state["speed"] > 0.6:
+                    state["angle"] = (state["angle"] + 3.0) % 360.0
+                if state["speed"] <= 0.05 and state["altitude"] <= 0.02:
+                    state["speed"] = 0.0
+                    state["altitude"] = 0.0
+                    state["mode"] = "parked"
+            else:
+                # En suelo apagado: permite orientar el morro suavemente si gira
+                if "left" in keys:
+                    state["angle"] = (state["angle"] - 3.5) % 360.0
+                if "right" in keys:
+                    state["angle"] = (state["angle"] + 3.5) % 360.0
+
+            # Avanzar según rumbo y velocidad (con wrap suave en bordes del escritorio)
+            if state["speed"] > 0.01:
+                rad = math.radians(state["angle"])
+                state["x"] += math.cos(rad) * state["speed"]
+                state["y"] += math.sin(rad) * state["speed"]
+                if state["x"] < -box + 12:
+                    state["x"] = float(self.screen_w - 12)
+                elif state["x"] > self.screen_w - 12:
+                    state["x"] = float(-box + 12)
+                if state["y"] < -box + 12:
+                    state["y"] = float(self.screen_h - 40)
+                elif state["y"] > self.screen_h - 40:
+                    state["y"] = float(-box + 12)
+
+            # Actualizar sprite 3D prerenderizado según paleta activa, rumbo (36 ángulos) e inclinación (bank)
+            ang_idx = int(round(state["angle"] / 10.0)) % 36
+            if state["speed"] > 0.6 and state["mode"] in ("takeoff", "flying", "landing"):
+                bank_row = 1 if "left" in keys else (2 if "right" in keys else 0)
+            else:
+                bank_row = 0
+            pal_now = self.current_palette
+            frame_key = (pal_now, ang_idx, bank_row)
+            if frame_key != state["last_frame_key"]:
+                state["last_frame_key"] = frame_key
+                new_im = get_plane_frame(ang_idx, bank_row=bank_row, pal_key=pal_now)
+                if new_im is not None:
+                    pw._plane_img_ref = new_im
+                    p_cv.itemconfig(plane_item, image=new_im)
+
+            # Sombra en suelo vs vuelo
+            alt = state["altitude"]
+            if alt > 0.05:
+                p_cv.itemconfig(shadow_item, state="hidden" if alt > 0.65 else "normal")
+                p_cv.coords(plane_item, box // 2, int(box // 2 - alt * 6))
+            else:
+                p_cv.itemconfig(shadow_item, state="normal")
+                p_cv.coords(plane_item, box // 2, box // 2 + 2)
+
+            pw.geometry(f"{box}x{box}+{int(round(state['x']))}+{int(round(state['y']))}")
+
+            # Modo opcional: Martes persigue suavemente al avión
+            if state["chase_martes"] and state["mode"] in ("takeoff", "flying"):
+                dx_m = (state["x"] + box / 2.0) - (self.pos_x + self.win_w / 2.0)
+                dy_m = (state["y"] + box / 2.0) - (self.pos_y + self.win_h / 2.0)
+                dist_m = math.hypot(dx_m, dy_m)
+                if dist_m > 48:
+                    step = min(4.0, dist_m * 0.06)
+                    self.pos_x = max(0.0, min(self.pos_x + (dx_m / dist_m) * step, float(self.screen_w - self.win_w)))
+                    self.pos_y = max(0.0, min(self.pos_y + (dy_m / dist_m) * step, float(self.screen_h - self.win_h)))
+                    try:
+                        self.root.geometry(f"+{int(self.pos_x)}+{int(self.pos_y)}")
+                    except Exception:
+                        pass
+
+            # Actualizar telemetría del HUD
+            pct = int(round((state["speed"] / state["max_speed"]) * 100))
+            mode_names = {
+                "parked": ("🅿️ APAGADO", "#ffd54f"),
+                "takeoff": ("🛫 DESPEGANDO...", "#58d5ff"),
+                "flying": ("✈️ VOLANDO", "#58ff8a"),
+                "landing": ("🛬 ATERRIZANDO...", "#ff9e44"),
+            }
+            m_txt, m_col = mode_names.get(state["mode"], ("✈️", "#58ff8a"))
+            status_lbl.config(text=f"ESTADO: {m_txt}", fg=m_col)
+            speed_lbl.config(text=f"VELOCIDAD: {pct}%   |   RUMBO: {int(state['angle']) % 360}°")
+            bar_cv.coords(bar_fill, 0, 0, int(250 * pct / 100), 10)
+            bar_cv.itemconfig(bar_fill, fill="#ff7b72" if pct >= 85 else ("#58ff8a" if pct > 0 else "#445566"))
+
+            hud.after(33, tick_plane)
+
+        hud._rc_tick = tick_plane
+        tick_plane()
+        hud.focus_force()
 
     def open_cozybuddy_window(self, first_time=False):
         """🧸 Código secreto COZYBUDDY: camita anticipada del futuro Modo Peluche Acompañante (v1.3.5) — en v1.3.3 otorga +50 🪙."""
@@ -9529,6 +10351,91 @@ class MiniMartesPet:
                 "note_code": "COZYBUDDY",
                 "note_desc": "Escribe COZYBUDDY en el compartimento morado (+50 🪙 y camita del peluche v1.3.5).",
             },
+            {
+                "id": "code_chaseplane",
+                "tab": "#11 Plane",
+                "title": "Nivel 11: Código #11 — Avión RC (10 letras repetibles + 4 señuelos)",
+                "bank_title": "✈️ SEÑALES DE VUELO (clic para colocar — repetibles)",
+                "target": ["C", "H", "A", "S", "E", "P", "L", "A", "N", "E"],
+                "allow_repeat": True,
+                "decoy_groups": [(["R", "T", "O", "M", "K", "D", "U", "B"], 4)],
+                "reward": 55,
+                "hints": [
+                    "🔍 Pista 1/2: Perseguir un avión en inglés (CHASE + PLANE, 10 letras en total).",
+                    "🔍 Pista 2/2: Empieza por 'C', termina en 'PLANE' y repite 'A' y 'E'.",
+                ],
+                "note_title": "📜 NOTA #11 — CÓDIGO CHASEPLANE",
+                "note_code": "CHASEPLANE",
+                "note_desc": "Escribe CHASEPLANE en el compartimento morado para desbloquear el Avión RC en la Tienda Secreta.",
+            },
+            {
+                "id": "code_coffeeover",
+                "tab": "#12 Coffee",
+                "title": "Nivel 12: Código #12 — Sobredosis de Café (10 letras repetibles + 4 señuelos)",
+                "bank_title": "☕ SEÑALES DE CAFEÍNA (clic para colocar — repetibles)",
+                "target": ["C", "O", "F", "F", "E", "E", "O", "V", "E", "R"],
+                "allow_repeat": True,
+                "decoy_groups": [(["A", "M", "T", "S", "L", "N", "P", "K"], 4)],
+                "reward": 55,
+                "hints": [
+                    "🔍 Pista 1/2: Café + exceso en inglés (COFFEE + OVER, 10 letras).",
+                    "🔍 Pista 2/2: Repite la 'F' (2 veces), la 'O' (2 veces) y la 'E' (3 veces).",
+                ],
+                "note_title": "📜 NOTA #12 — CÓDIGO COFFEEOVER",
+                "note_code": "COFFEEOVER",
+                "note_desc": "Escribe COFFEEOVER en el compartimento morado: Martes toma café a turbo, camina a 2× y luego le da sueño.",
+            },
+            {
+                "id": "code_tinymartes",
+                "tab": "#13 Tiny",
+                "title": "Nivel 13: Código #13 — Modo Mini Martes (10 letras repetibles + 4 señuelos)",
+                "bank_title": "🔬 SEÑALES MINIATURA (clic para colocar — repetibles)",
+                "target": ["T", "I", "N", "Y", "M", "A", "R", "T", "E", "S"],
+                "allow_repeat": True,
+                "decoy_groups": [(["O", "P", "L", "C", "U", "D", "B", "G"], 4)],
+                "reward": 55,
+                "hints": [
+                    "🔍 Pista 1/2: Pequeñito en inglés + el nombre de tu mascota (TINY + MARTES).",
+                    "🔍 Pista 2/2: Empieza con 'TINY', repite la 'T' y termina en 'MARTES'.",
+                ],
+                "note_title": "📜 NOTA #13 — CÓDIGO TINYMARTES",
+                "note_code": "TINYMARTES",
+                "note_desc": "Escribe TINYMARTES en el compartimento morado para alternar el Modo Mini Martes (60% tamaño).",
+            },
+            {
+                "id": "code_lowgrav",
+                "tab": "#14 LowGrav",
+                "title": "Nivel 14: Código #14 — Baja Gravedad (7 letras + 3 señuelos)",
+                "bank_title": "🌙 SEÑALES LUNARES (clic para colocar)",
+                "target": ["L", "O", "W", "G", "R", "A", "V"],
+                "allow_repeat": False,
+                "decoy_groups": [(["E", "T", "S", "M", "N", "P", "K"], 3)],
+                "reward": 50,
+                "hints": [
+                    "🔍 Pista 1/2: Baja gravedad abreviada en inglés (LOW + GRAV, 7 letras sin repetir).",
+                    "🔍 Pista 2/2: Empieza por 'LOW' y termina con 'GRAV'.",
+                ],
+                "note_title": "📜 NOTA #14 — CÓDIGO LOWGRAV",
+                "note_code": "LOWGRAV",
+                "note_desc": "Escribe LOWGRAV en el compartimento morado para activar gravedad lunar al saltar o soltar a Martes.",
+            },
+            {
+                "id": "code_retrodance",
+                "tab": "#15 Dance",
+                "title": "Nivel 15: Código #15 — Baile Retro Combo (10 letras repetibles + 4 señuelos)",
+                "bank_title": "🕺 SEÑALES DE RITMO (clic para colocar — repetibles)",
+                "target": ["R", "E", "T", "R", "O", "D", "A", "N", "C", "E"],
+                "allow_repeat": True,
+                "decoy_groups": [(["M", "S", "L", "U", "P", "K", "B", "I"], 4)],
+                "reward": 55,
+                "hints": [
+                    "🔍 Pista 1/2: Estilo clásico + baile en inglés (RETRO + DANCE, 10 letras).",
+                    "🔍 Pista 2/2: Repite la 'R' y la 'E'; empieza con 'RETRO' y acaba en 'DANCE'.",
+                ],
+                "note_title": "📜 NOTA #15 — CÓDIGO RETRODANCE",
+                "note_code": "RETRODANCE",
+                "note_desc": "Escribe RETRODANCE en el compartimento morado para desbloquear el Baile Retro Combo de Martes.",
+            },
         ]
 
     def open_rasectfinder_notes_popup(self):
@@ -9650,7 +10557,7 @@ class MiniMartesPet:
         dw.overrideredirect(True)
         dw.config(bg="#ffd54f")
 
-        pw, ph = 492, 608
+        pw, ph = 492, 638
         px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
         py = max(10, int(self.pos_y - ph - 10))
         dw.geometry(f"{pw}x{ph}+{px}+{py}")
@@ -10733,7 +11640,7 @@ class MiniMartesPet:
         def _update_codes_counter():
             d_c = self._load_economy_data()
             found = self._ensure_satellite_fleet(d_c).get("radio_codes_found", [])
-            return f"({len(found)}/10)"
+            return f"({len(found)}/15)"
 
         def open_secret_compartment(animate=True):
             if r_state["unlocked"] and radio_cv.itemcget(code_win_id, "state") == "normal":
@@ -11108,10 +12015,106 @@ class MiniMartesPet:
                 code_var.set("")
                 self.open_cozybuddy_window(first_time=first_time)
                 self.show_plush_bed()
+            elif code == "CHASEPLANE":
+                first_time = (not s_k.get("chaseplane_unlocked")) and ("CHASEPLANE" not in found)
+                dirty = False
+                if not s_k.get("chaseplane_unlocked"):
+                    s_k["chaseplane_unlocked"] = True
+                    dirty = True
+                if "CHASEPLANE" not in found:
+                    found.append("CHASEPLANE")
+                    dirty = True
+                if dirty:
+                    self._save_economy_data(d_k)
+                if first_time:
+                    msg_lbl.config(
+                        text=f"✈️ CHASEPLANE aceptado! Avión RC desbloqueado en Tienda Secreta {_update_codes_counter()}",
+                        fg="#58d5ff"
+                    )
+                else:
+                    msg_lbl.config(
+                        text=f"✈️ CHASEPLANE ya activo — Avión RC disponible en Tienda Secreta {_update_codes_counter()}",
+                        fg="#58d5ff"
+                    )
+                code_var.set("")
+                self.open_chaseplane_window(first_time=first_time)
+            elif code == "COFFEEOVER":
+                first_time = (not s_k.get("coffeeover_unlocked")) and ("COFFEEOVER" not in found)
+                dirty = False
+                if not s_k.get("coffeeover_unlocked"):
+                    s_k["coffeeover_unlocked"] = True
+                    dirty = True
+                if "COFFEEOVER" not in found:
+                    found.append("COFFEEOVER")
+                    dirty = True
+                if dirty:
+                    self._save_economy_data(d_k)
+                msg_lbl.config(
+                    text=f"☕⚡ COFFEEOVER {'desbloqueado' if first_time else 'activado'}! Turbo café x2 {_update_codes_counter()}",
+                    fg="#ffd54f"
+                )
+                code_var.set("")
+                self.start_coffee_overdrive()
+            elif code == "TINYMARTES":
+                first_time = (not s_k.get("tinymartes_unlocked")) and ("TINYMARTES" not in found)
+                dirty = False
+                if not s_k.get("tinymartes_unlocked"):
+                    s_k["tinymartes_unlocked"] = True
+                    dirty = True
+                if "TINYMARTES" not in found:
+                    found.append("TINYMARTES")
+                    dirty = True
+                if dirty:
+                    self._save_economy_data(d_k)
+                self.toggle_tiny_martes(force=True if first_time else None)
+                st_txt = "ON (60%)" if self.tiny_mode_active else "OFF (100%)"
+                msg_lbl.config(
+                    text=f"🔬 TINYMARTES {st_txt}! Disponible en Animaciones {_update_codes_counter()}",
+                    fg="#58ff8a"
+                )
+                code_var.set("")
+            elif code == "LOWGRAV":
+                first_time = (not s_k.get("lowgrav_unlocked")) and ("LOWGRAV" not in found)
+                dirty = False
+                if not s_k.get("lowgrav_unlocked"):
+                    s_k["lowgrav_unlocked"] = True
+                    dirty = True
+                if "LOWGRAV" not in found:
+                    found.append("LOWGRAV")
+                    dirty = True
+                if dirty:
+                    self._save_economy_data(d_k)
+                self.toggle_low_grav(force=True if first_time else None)
+                st_txt = "ON 🌙" if self.low_grav_active else "OFF 🌍"
+                msg_lbl.config(
+                    text=f"🌙 LOWGRAV {st_txt}! Disponible en Animaciones {_update_codes_counter()}",
+                    fg="#58d5ff"
+                )
+                code_var.set("")
+            elif code == "RETRODANCE":
+                first_time = (not s_k.get("retrodance_unlocked")) and ("RETRODANCE" not in found)
+                dirty = False
+                if not s_k.get("retrodance_unlocked"):
+                    s_k["retrodance_unlocked"] = True
+                    dirty = True
+                if "RETRODANCE" not in found:
+                    found.append("RETRODANCE")
+                    dirty = True
+                if dirty:
+                    self._save_economy_data(d_k)
+                msg_lbl.config(
+                    text=f"🕺🕹️ RETRODANCE {'desbloqueado' if first_time else 'activado'}! Combo retro {_update_codes_counter()}",
+                    fg="#ff66cc"
+                )
+                code_var.set("")
+                self.start_retro_dance()
             else:
                 msg_lbl.config(text=f"❌ Código '{code}' sin respuesta en la frecuencia.", fg="#ff7b72")
                 return
             self._check_achievements(d_k)
+
+        rw._debug_submit_code = submit_secret_code
+        rw._debug_code_var = code_var
 
         send_code_btn.config(command=submit_secret_code)
         code_ent.bind("<Return>", submit_secret_code)
@@ -11165,7 +12168,7 @@ class MiniMartesPet:
         dw.overrideredirect(True)
         dw.config(bg="#ff7b72")
 
-        pw, ph = 340, 722
+        pw, ph = 340, 746
         px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
         py = max(10, int(self.pos_y - ph - 10))
         dw.geometry(f"{pw}x{ph}+{px}+{py}")
@@ -11293,6 +12296,14 @@ class MiniMartesPet:
         tk.Button(r_v13_f, text="📂 Peluches (Registro)", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#88ff88",
                   bd=1, relief="solid", cursor="hand2", pady=2,
                   command=lambda: self.open_plush_registry_dialog()).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+        r_v14_a = tk.Frame(sec2c, bg=theme["input_bg"])
+        r_v14_a.pack(fill=tk.X, padx=6, pady=(0, 3))
+        tk.Button(r_v14_a, text="🛍️ Tienda Secreta", font=("Consolas", 7, "bold"), bg="#3a1654", fg="#ffd54f",
+                  bd=1, relief="solid", cursor="hand2", pady=2,
+                  command=lambda: self.open_mart_mart(initial_tab="secret")).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+        tk.Button(r_v14_a, text="✈️ Avión RC (v1.4)", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#58d5ff",
+                  bd=1, relief="solid", cursor="hand2", pady=2,
+                  command=lambda: self.open_rc_plane_game()).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
 
         leak_lbl = tk.Label(
             sec2c, text=f"👀 SIMULAR LEAK: v{self._get_effective_version()}",
@@ -11719,9 +12730,14 @@ class MiniMartesPet:
         refresh_ui()
         sw.focus_force()
 
-    def open_mart_mart(self, anchor_widget=None):
-        """Abre la tienda retro Mart-Mart: venta de flores, compras de alimentos, semillas y cosméticos."""
+    def open_mart_mart(self, anchor_widget=None, initial_tab="buy"):
+        """Abre la tienda retro Mart-Mart: venta de flores, compras de alimentos, semillas, cosméticos y Tienda Secreta."""
         if hasattr(self, 'shop_window') and self.shop_window and self.shop_window.winfo_exists():
+            if initial_tab and hasattr(self.shop_window, "_set_tab"):
+                try:
+                    self.shop_window._set_tab(initial_tab)
+                except Exception:
+                    pass
             self.shop_window.lift()
             self.shop_window.focus_force()
             return
@@ -11797,8 +12813,12 @@ class MiniMartesPet:
         coins_lbl = tk.Label(wallet_f, textvariable=coins_var, font=("Consolas", 9, "bold"), fg=theme["accent"], bg=theme["input_bg"])
         coins_lbl.pack(side=tk.RIGHT, padx=8, pady=4)
 
-        # Pestañas Comprar / Vender
-        active_tab = ["buy"]
+        # Pestañas Comprar / Vender (+ Tienda Secreta si está desbloqueada con SECTSTORE)
+        d_init = self._load_economy_data()
+        sat_init = self._ensure_satellite_fleet(d_init)
+        has_secret_tab = bool(sat_init.get("sectstore_unlocked", False)) or (initial_tab == "secret") or bool(DEV_DEBUG)
+        start_tab = initial_tab if (initial_tab in ("buy", "sell") or (initial_tab == "secret" and has_secret_tab)) else "buy"
+        active_tab = [start_tab]
         open_cats = {"food": True, "seeds": False, "clothes": False, "satparts": True, "flowers": True, "code": True}
 
         def toggle_cat(cat_k):
@@ -11808,26 +12828,42 @@ class MiniMartesPet:
         tab_bar.pack(fill=tk.X, padx=8, pady=(0, 6))
 
         def set_tab(t_name):
+            if t_name == "secret" and not has_secret_tab:
+                return
             active_tab[0] = t_name
             update_tab_buttons()
             refresh_shop_view()
             canvas.yview_moveto(0)
+        mw._set_tab = set_tab
 
-        buy_tab_btn = tk.Button(tab_bar, text="🛒 COMPRAR", font=("Consolas", 9, "bold"),
+        buy_tab_btn = tk.Button(tab_bar, text="🛒 COMPRAR", font=("Consolas", 8, "bold"),
                                 bd=0, cursor="hand2", pady=5, command=lambda: set_tab("buy"))
-        buy_tab_btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 3))
+        buy_tab_btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 2))
 
-        sell_tab_btn = tk.Button(tab_bar, text="💰 VENDER", font=("Consolas", 9, "bold"),
+        sell_tab_btn = tk.Button(tab_bar, text="💰 VENDER", font=("Consolas", 8, "bold"),
                                  bd=0, cursor="hand2", pady=5, command=lambda: set_tab("sell"))
-        sell_tab_btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(3, 0))
+        sell_tab_btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+
+        secret_tab_btn = None
+        if has_secret_tab:
+            secret_tab_btn = tk.Button(tab_bar, text="🛍️ SECRETO", font=("Consolas", 8, "bold"),
+                                       bd=0, cursor="hand2", pady=5, command=lambda: set_tab("secret"))
+            secret_tab_btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(2, 0))
 
         def update_tab_buttons():
-            if active_tab[0] == "buy":
-                buy_tab_btn.config(bg=theme["accent"], fg="#000000")
-                sell_tab_btn.config(bg=theme["input_bg"], fg=theme["text"])
-            else:
-                buy_tab_btn.config(bg=theme["input_bg"], fg=theme["text"])
-                sell_tab_btn.config(bg=theme["accent"], fg="#000000")
+            buy_tab_btn.config(
+                bg=theme["accent"] if active_tab[0] == "buy" else theme["input_bg"],
+                fg="#000000" if active_tab[0] == "buy" else theme["text"]
+            )
+            sell_tab_btn.config(
+                bg=theme["accent"] if active_tab[0] == "sell" else theme["input_bg"],
+                fg="#000000" if active_tab[0] == "sell" else theme["text"]
+            )
+            if secret_tab_btn is not None:
+                secret_tab_btn.config(
+                    bg="#ffd54f" if active_tab[0] == "secret" else "#3a1654",
+                    fg="#000000" if active_tab[0] == "secret" else "#ffd54f"
+                )
         update_tab_buttons()
 
         # Contenedor Scrolleable con Secciones
@@ -12246,6 +13282,96 @@ class MiniMartesPet:
                               bg=theme["border"], fg=theme["text"], activebackground=theme["accent"],
                               bd=0, cursor="hand2", padx=6, pady=2,
                               command=lambda: buy_part("space_antenna", "Antena Espacial", 30)).pack(side=tk.RIGHT, padx=6, pady=3)
+
+            elif active_tab[0] == "secret":
+                # -----------------------------------------------
+                # 🛍️ TIENDA SECRETA (SECTSTORE — v1.4.0+)
+                # -----------------------------------------------
+                sat_ss = self._ensure_satellite_fleet(cur_data)
+                sec_hdr = tk.Frame(content, bg="#1f0c33", bd=1, relief="solid")
+                sec_hdr.pack(fill=tk.X, padx=6, pady=(6, 4))
+                tk.Label(
+                    sec_hdr, text="🛍️🔐 TIENDA SECRETA (SECTSTORE)",
+                    font=("Consolas", 9, "bold"), fg="#ffd54f", bg="#1f0c33"
+                ).pack(anchor="w", padx=8, pady=(6, 1))
+                tk.Label(
+                    sec_hdr,
+                    text="Artículos exclusivos que se desbloquean con códigos de la Radio Espacial.\nEsta sección se irá expandiendo en futuras actualizaciones.",
+                    font=("Consolas", 7), fg="#cb97a9", bg="#1f0c33", justify=tk.LEFT, wraplength=365
+                ).pack(anchor="w", padx=8, pady=(0, 6))
+
+                for item in self._get_secret_store_catalog():
+                    iid = item["id"]
+                    unlock_key = item["unlock_key"]
+                    is_unlocked = bool(sat_ss.get(unlock_key, False))
+                    is_owned = inv.get(iid, 0) >= 1
+                    price = item["price"]
+
+                    card = tk.Frame(
+                        content, bg="#170a24" if is_unlocked else theme["bg"],
+                        bd=1, relief="solid",
+                        highlightbackground="#ffd54f" if is_owned else ("#cb97a9" if is_unlocked else theme["border"]),
+                        highlightthickness=1
+                    )
+                    card.pack(fill=tk.X, padx=6, pady=4)
+
+                    top_r = tk.Frame(card, bg=card["bg"])
+                    top_r.pack(fill=tk.X, padx=8, pady=(6, 2))
+                    tk.Label(
+                        top_r, text=item["name"] if is_unlocked else "🔒 Artículo Secreto Bloqueado",
+                        font=("Consolas", 8, "bold"),
+                        fg="#58ff8a" if is_owned else ("#ffd54f" if is_unlocked else theme["border"]),
+                        bg=card["bg"]
+                    ).pack(side=tk.LEFT)
+                    status_txt = "✅ TUYO" if is_owned else (f"{price} 🪙" if is_unlocked else "🔒 RADIO")
+                    tk.Label(
+                        top_r, text=status_txt, font=("Consolas", 7, "bold"),
+                        fg="#58ff8a" if is_owned else ("#ffd54f" if is_unlocked else "#ff7b72"),
+                        bg=card["bg"]
+                    ).pack(side=tk.RIGHT)
+
+                    desc_txt = (
+                        item["desc"] if is_unlocked else
+                        f"Descifra su código secreto en la Radio Espacial ({item['hint']}) para desbloquearlo aquí."
+                    )
+                    tk.Label(
+                        card, text=desc_txt, font=("Consolas", 7),
+                        fg="#f7e7ff" if is_unlocked else theme["border"],
+                        bg=card["bg"], justify=tk.LEFT, anchor="w", wraplength=360
+                    ).pack(fill=tk.X, padx=8, pady=(0, 6))
+
+                    act_r = tk.Frame(card, bg=card["bg"])
+                    act_r.pack(fill=tk.X, padx=8, pady=(0, 6))
+                    if is_owned:
+                        tk.Button(
+                            act_r, text=item.get("use_label", "▶ Usar"),
+                            font=("Consolas", 8, "bold"), bg="#58ff8a", fg="#000000",
+                            bd=0, cursor="hand2", padx=10, pady=3,
+                            command=lambda fn=item["on_use"]: fn()
+                        ).pack(side=tk.RIGHT)
+                    elif is_unlocked:
+                        def _buy_secret(_iid=iid, _nm=item["name"], _pr=price):
+                            d_s = self._load_economy_data()
+                            if d_s.get("mart_coins", 0) < _pr:
+                                self.show_speech_bubble(f"¡Te faltan Mart-Coins! Necesitas {_pr} 🪙", duration_ms=3000)
+                                return
+                            d_s["mart_coins"] = d_s.get("mart_coins", 0) - _pr
+                            self._inc_stat("coins_spent", _pr, d_s)
+                            d_s.setdefault("inventory", {})[_iid] = 1
+                            self._save_economy_data(d_s)
+                            play_coin_sound()
+                            self.show_speech_bubble(f"🛍️✨ ¡Compraste {_nm}! Listo para usar.", duration_ms=3000)
+                            refresh_shop_view()
+                        tk.Button(
+                            act_r, text=f"🛒 Comprar ({price} 🪙)",
+                            font=("Consolas", 8, "bold"), bg="#ffd54f", fg="#000000",
+                            bd=0, cursor="hand2", padx=10, pady=3, command=_buy_secret
+                        ).pack(side=tk.RIGHT)
+                    else:
+                        tk.Label(
+                            act_r, text="💡 Pista: búscala en RASECTFINDER o la Radio Espacial.",
+                            font=("Consolas", 6), fg="#cb97a9", bg=card["bg"]
+                        ).pack(side=tk.LEFT)
 
             else:
                 # -----------------------------------------------
@@ -13988,6 +15114,14 @@ del "%~f0"
         self.is_dragging = False
         if not self.has_dragged:
             self.toggle_dialog()
+        elif getattr(self, "low_grav_active", False):
+            # En baja gravedad, al soltar a Martes cae flotando despacito como en la Luna
+            max_y = float(self.screen_h - self.win_h - 55)
+            if self.pos_y < max_y - 12:
+                self.low_grav_fall_vy = 0.25
+                self.low_grav_fall_target_y = min(max_y, self.pos_y + 180.0)
+            else:
+                self.do_hop(height=-9.0)
 
     def _on_double_click(self, event):
         if self.is_sleeping:
@@ -14002,9 +15136,22 @@ del "%~f0"
         self.pos_y = max(10, min(self.pos_y, max_y - 10))
 
     def _update_window_pos(self):
-        bob_offset = int(math.sin(self.bob_phase) * 3) if not self.is_dragging and not self.is_sleeping and not self.is_doing_backflip and not self.is_doing_balloon and not self.is_dancing and not self.is_rolling_dice and not self.is_watering_flower else 0
-        cur_y = int(self.pos_y + bob_offset + self.hop_offset)
-        self.root.geometry(f"{self.win_w}x{self.win_h}+{int(self.pos_x)}+{cur_y}")
+        if not self.is_dragging and not self.is_sleeping and not self.is_doing_backflip and not self.is_doing_balloon and not self.is_dancing and not self.is_retro_dancing and not self.is_coffee_overdrive and not self.is_rolling_dice and not self.is_watering_flower:
+            if getattr(self, "low_grav_active", False):
+                bob_offset = int(math.sin(self.bob_phase * 0.55) * 6)
+            else:
+                bob_offset = int(math.sin(self.bob_phase) * 3)
+        else:
+            bob_offset = 0
+        # Temblor energético durante sobredosis de café (COFFEEOVER)
+        jitter_x = 0
+        jitter_y = 0
+        if getattr(self, "is_coffee_overdrive", False) or time.time() < getattr(self, "coffee_hyper_until", 0.0):
+            jitter_x = random.randint(-3, 3)
+            jitter_y = random.randint(-2, 2)
+        cur_x = int(self.pos_x + jitter_x)
+        cur_y = int(self.pos_y + bob_offset + self.hop_offset + jitter_y)
+        self.root.geometry(f"{self.win_w}x{self.win_h}+{cur_x}+{cur_y}")
         if getattr(self, "bug_window", None) and self.bug_window.winfo_exists():
             self._reposition_bug_game()
         if self.bubble_window and self.bubble_window.winfo_exists():
@@ -14017,6 +15164,10 @@ del "%~f0"
         in_bopit = bool(bp_win and bp_win.winfo_exists())
         if in_bopit:
             active_sprite = getattr(self, "bopit_sprite", "bopit_jump")
+        elif getattr(self, "is_coffee_overdrive", False):
+            active_sprite = getattr(self, "coffee_over_sprite", "pijama_coffee_0")
+        elif getattr(self, "is_retro_dancing", False):
+            active_sprite = getattr(self, "retro_dance_sprite", "dance_0")
         elif self.is_doing_balloon:
             active_sprite = self.balloon_sprite
         elif self.is_drinking_coffee:
@@ -14064,7 +15215,7 @@ del "%~f0"
         if time.time() < getattr(self, "_ram_stare_until", 0):
             active_sprite = getattr(self, "_ram_stare_dir", "right")
 
-        if costume and not in_bopit:
+        if costume and not in_bopit and not getattr(self, "is_coffee_overdrive", False) and not getattr(self, "is_retro_dancing", False):
             if self.is_sleeping:
                 csleep = f"{costume}_sleep"
                 if csleep in self.frames[self.current_palette]:
@@ -14082,9 +15233,12 @@ del "%~f0"
                 if cdir in self.frames[self.current_palette]:
                     active_sprite = cdir
 
-        img = self.frames[self.current_palette].get(active_sprite)
-        if not img:
-            img = self.frames[self.current_palette].get("center")
+        if getattr(self, "tiny_mode_active", False):
+            img = self._get_tiny_sprite_image(self.current_palette, active_sprite)
+        else:
+            img = self.frames[self.current_palette].get(active_sprite)
+            if not img:
+                img = self.frames[self.current_palette].get("center")
         if img:
             self.canvas.itemconfig(self.sprite_item, image=img)
         self._update_movement_indicator()
@@ -14157,6 +15311,28 @@ del "%~f0"
                     self._last_need_alert = now_n
                     self.show_speech_bubble("🥺 ¡Quiero mimos o jugar un minijuego!", duration_ms=3600)
 
+        if getattr(self, "is_coffee_overdrive", False):
+            self._update_coffee_overdrive()
+            self.root.after(33, self._update_loop)
+            return
+
+        if getattr(self, "is_retro_dancing", False):
+            self._update_retro_dance()
+            self.root.after(33, self._update_loop)
+            return
+
+        # Bajón de cafeína tras el modo hiperactivo de COFFEEOVER
+        if getattr(self, "_coffee_crash_pending", False) and time.time() >= getattr(self, "coffee_hyper_until", 0.0):
+            self._coffee_crash_pending = False
+            self.coffee_hyper_until = 0.0
+            if not self.is_sleeping and not self.is_dragging and not self._in_minigame():
+                self.is_sleeping = True
+                self.vx = 0.0
+                self.vy = 0.0
+                self.show_speech_bubble("🥱 Ufff... me dio el bajón del café... Zzz", duration_ms=2600)
+                self._update_sprite_image()
+                self._update_window_pos()
+
         if self.is_doing_balloon:
             self._update_balloon()
             self.root.after(33, self._update_loop)
@@ -14201,10 +15377,22 @@ del "%~f0"
 
         if self.hop_vel != 0.0 or self.hop_offset < 0.0:
             self.hop_offset += self.hop_vel
-            self.hop_vel += 1.4
+            self.hop_vel += 0.32 if getattr(self, "low_grav_active", False) else 1.4
             if self.hop_offset >= 0.0:
                 self.hop_offset = 0.0
                 self.hop_vel = 0.0
+
+        # Caída flotante lunar al soltar a Martes en modo LOWGRAV
+        if getattr(self, "low_grav_active", False) and not self.is_dragging and getattr(self, "low_grav_fall_target_y", None) is not None:
+            self.low_grav_fall_vy = min(3.2, self.low_grav_fall_vy + 0.16)
+            self.pos_y += self.low_grav_fall_vy
+            self.pos_x += math.sin(self.tick_count * 0.18) * 0.75
+            if self.pos_y >= self.low_grav_fall_target_y:
+                self.pos_y = self.low_grav_fall_target_y
+                self.low_grav_fall_vy = 0.0
+                self.low_grav_fall_target_y = None
+                self.do_hop(height=-5.5)
+            self._clamp_to_screen()
 
         mx, my = get_mouse_pos()
         center_x = self.pos_x + (self.win_w / 2.0)
@@ -14448,6 +15636,9 @@ del "%~f0"
         self.root.after(33, self._update_loop)
 
     def _update_wandering(self):
+        hyper_coffee = time.time() < getattr(self, "coffee_hyper_until", 0.0)
+        if hyper_coffee:
+            self.idle_pause_timer = 0
         if self.idle_pause_timer > 0:
             self.idle_pause_timer -= 1
             self.vx = 0
@@ -14459,17 +15650,17 @@ del "%~f0"
 
         self.wander_timer -= 1
         if self.wander_timer <= 0:
-            if random.random() < 0.35:
+            if (not hyper_coffee) and random.random() < 0.35:
                 self.idle_pause_timer = random.randint(60, 120)
                 self.current_dir = "center"
                 self._update_sprite_image()
                 return
             else:
                 angle = random.uniform(0, 2 * math.pi)
-                spd = self.speed * random.uniform(0.7, 1.2)
+                spd = self.speed * random.uniform(0.7, 1.2) * (2.0 if hyper_coffee else 1.0)
                 self.vx = math.cos(angle) * spd
                 self.vy = math.sin(angle) * spd
-                self.wander_timer = random.randint(90, 200)
+                self.wander_timer = random.randint(24, 52) if hyper_coffee else random.randint(90, 200)
 
         self.pos_x += self.vx
         self.pos_y += self.vy

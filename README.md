@@ -1,10 +1,16 @@
-# 🪐 Martes Mini (`v1.3.5`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.4.0`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
 ¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
+
+## ✈️🛍️ Novedades `v1.4.0` (Tienda Secreta, Avión RC 3D y 5 Nuevos Secretos)
+- **🛍️ Tienda Secreta en Mart-Mart**: Nueva pestaña modular `🛍️ SECRETO` desbloqueable vía Radio Espacial, pensada para ir creciendo con artículos especiales.
+- **✈️ Avión de Escritorio (Control Remoto — Mini Jet 3D Prerenderizado)**: Vuela un mini jet por todo tu escritorio con **4 paletas oficiales** (cambia de color en vivo), **36 ángulos** e inclinación de alas al girar, despegue, velocidad variable, aterrizaje y modo **🪐 Martes persigue**.
+- **🔐 5 Nuevos Códigos Secretos (`15` en total) + 5 Nuevos Niveles en RASECTFINDER (`16` niveles, `#0`–`#15`)**: Incluye una nueva categoría de códigos que desbloquean **animaciones y modos jugables** en el escritorio (accesibles luego desde `🎭 Animaciones y Trucos` en el Menú Rápido).
+- **🛸 Menú Rápido Reorganizado**: Nuevo diseño tipo acordeón compacto por categorías para navegar todo mucho más limpio.
 
 ## 🧸 Novedades `v1.3.5` (Modo Peluche Acompañante + Camita Independiente)
 - **🛏️ Camita de Peluche Independiente**: Objeto flotante arrastrable en el escritorio (con menú desplegable al clic derecho) donde tu peluche puede ir a descansar o cambiarse en cualquier momento.
@@ -93,6 +99,7 @@ python mini_martes.py
 
 ## 📜 Historial de Versiones Destacadas
 
+- **`v1.4.0`**: **Tienda Secreta (`🛍️ SECRETO`)**, **Avión de Escritorio (Mini Jet RC 3D prerenderizado en 4 paletas con inclinación al girar)**, **5 nuevos códigos secretos (`15` en total)** + **5 nuevos niveles de RASECTFINDER (`16` en total)** con modos y animaciones desbloqueables, y **Menú Rápido reorganizado**.
 - **`v1.3.5`**: **Modo Peluche Acompañante** (desbloqueable vía Radio), **Camita de Peluche independiente** con menú desplegable, **Registro local en el PC** (`PNG`/`JPG`/`WEBP` propios con Pillow) y modo siempre encima.
 - **`v1.3.4`**: **10 nuevos logros** (**20 en total**) para expansiones del satélite, Fotos Espaciales, Radio Espacial, códigos secretos, RASECTFINDER y 1,000 Mart-Coins ganadas.
 - **`v1.3.3`**: Nuevo nivel en **RASECTFINDER** (`#10 Buddy`, 11 niveles en 2 filas 6+5) y nuevo código secreto en la Radio Espacial (`X/10`, `+50 🪙` y camita anticipada).
@@ -109,7 +116,7 @@ python mini_martes.py
 ## 📦 Estructura del Proyecto
 
 ```text
-├── assets/                  # 457 sprites pixel art (4 paletas, satélite, radio, cama e iconos)
+├── assets/                  # 462 sprites pixel art y 3D prerenderizados (4 paletas, satélite, radio, cama, mini jet RC e iconos)
 ├── mini_martes.py           # Código fuente principal de Martes Mini
 ├── version.json             # Manifiesto de versiones para el auto-updater
 ├── Iniciar_Martes.bat       # Lanzador alternativo por consola/script
