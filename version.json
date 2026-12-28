@@ -1,6 +1,6 @@
 {
-    "version": "1.3.5",
-    "notes": "🧸🛏️ ¡Actualización v1.3.5! Ahora incluye la Camita de Peluche independiente (con menú desplegable al clic derecho), el Modo Peluche Acompañante (desbloqueable vía Radio Espacial) con seguimiento suave, volteo horizontal, movimiento configurable (Saltar por defecto, Flotar o Deslizar), tamaños S/M/L, siempre encima de las ventanas, y un Registro local en el PC para cargar/guardar tus propias imágenes (PNG/JPG/WEBP con Pillow). No incluye imágenes de terceros.",
-    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.3.5/Martes.exe",
+    "version": "1.4.0",
+    "notes": "✈️🛍️ ¡Actualización v1.4.0! Tienda Secreta en Mart-Mart (pestaña SECRETO), Avión de Escritorio (Mini Jet 3D prerenderizado en las 4 paletas oficiales con 36 ángulos, inclinación al girar y modo Martes persigue), 5 nuevos códigos secretos (15 en total) con animaciones y modos jugables + 5 nuevos niveles en RASECTFINDER (16 en total), y Menú Rápido reorganizado en acordeón compacto.",
+    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.4.0/Martes.exe",
     "online_brain_url": ""
 }
