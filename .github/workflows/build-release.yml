@@ -32,10 +32,10 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install PyInstaller & Pillow
-        run: python -m pip install --upgrade pip pyinstaller pillow
+      - name: Install Nuitka, PyInstaller & Pillow
+        run: python -m pip install --upgrade pip nuitka ordered-set zstandard pyinstaller pillow
 
-      - name: Generate Windows Version Metadata (reduces AV false positives)
+      - name: Generate Windows Version Metadata
         shell: pwsh
         run: |
           $raw = "${{ inputs.tag }}" -replace '^v',''
@@ -44,6 +44,7 @@ jobs:
           $v1 = if ($parts.Length -ge 2) { [int]$parts[1] } else { 0 }
           $v2 = if ($parts.Length -ge 3) { [int]$parts[2] } else { 0 }
           $vstr = "$v0.$v1.$v2.0"
+          echo "MARTES_VSTR=$vstr" >> $env:GITHUB_ENV
           @"
           VSVersionInfo(
             ffi=FixedFileInfo(
@@ -76,15 +77,25 @@ jobs:
           )
           "@ | Set-Content -Path version_info.txt -Encoding UTF8
 
-      - name: Compile Martes.exe (--onefile, --noupx, version metadata)
+      - name: Compile Martes.exe with Nuitka (native C/MSVC, avoids PyInstaller AV false positives)
+        shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --noupx `
-            --name Martes `
-            --icon assets/martes.ico `
-            --version-file version_info.txt `
-            --add-data "assets;assets" `
-            --hidden-import PIL.Image `
-            --hidden-import PIL.ImageTk `
+          python -m nuitka `
+            --standalone `
+            --onefile `
+            --msvc=latest `
+            --assume-yes-for-downloads `
+            --windows-console-mode=disable `
+            --enable-plugin=tk-inter `
+            --include-data-dir=assets=assets `
+            --windows-icon-from-ico=assets/martes.ico `
+            --company-name="kenzeta-cyber" `
+            --product-name="Martes Mini" `
+            --file-description="Martes Mini - Mascota de Escritorio en Pixel Art" `
+            --file-version="$env:MARTES_VSTR" `
+            --product-version="$env:MARTES_VSTR" `
+            --output-dir=dist `
+            --output-filename=Martes.exe `
             mini_martes.py
 
       - name: Compile & Package Martes-Mini-Portable.zip (--onedir, faster & fewer AV false positives)

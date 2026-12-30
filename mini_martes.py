@@ -28,10 +28,14 @@ import re
 import tkinter as tk
 from tkinter import messagebox
 
-# Resolución de rutas (compatible con ejecución directa y PyInstaller .EXE)
+# Resolución de rutas (compatible con ejecución directa, PyInstaller y Nuitka .EXE)
+IS_NUITKA = "__compiled__" in globals()
 if getattr(sys, 'frozen', False):
     BASE_DIR = getattr(sys, '_MEIPASS', os.path.dirname(sys.executable))
     EXE_DIR = os.path.dirname(sys.executable)
+elif IS_NUITKA:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    EXE_DIR = os.path.dirname(os.path.abspath(sys.argv[0]))
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     EXE_DIR = BASE_DIR
@@ -16251,8 +16255,12 @@ class MiniMartesPet:
         threading.Thread(target=worker, daemon=True).start()
 
     def _apply_update_and_restart(self, temp_exe):
-        is_frozen = getattr(sys, 'frozen', False)
-        target_exe = sys.executable if is_frozen else os.path.join(EXE_DIR, "Martes.exe")
+        if IS_NUITKA:
+            target_exe = os.path.abspath(sys.argv[0])
+        elif getattr(sys, 'frozen', False):
+            target_exe = sys.executable
+        else:
+            target_exe = os.path.join(EXE_DIR, "Martes.exe")
         target_name = os.path.basename(target_exe)
         updater_bat = os.path.join(EXE_DIR, "updater.bat")
 
