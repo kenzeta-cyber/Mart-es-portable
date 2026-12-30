@@ -32,8 +32,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install Nuitka, PyInstaller & Pillow
-        run: python -m pip install --upgrade pip nuitka ordered-set zstandard pyinstaller pillow
+      - name: Install PyInstaller & Pillow
+        run: python -m pip install --upgrade pip pyinstaller pillow
 
       - name: Generate Windows Version Metadata
         shell: pwsh
@@ -44,7 +44,6 @@ jobs:
           $v1 = if ($parts.Length -ge 2) { [int]$parts[1] } else { 0 }
           $v2 = if ($parts.Length -ge 3) { [int]$parts[2] } else { 0 }
           $vstr = "$v0.$v1.$v2.0"
-          echo "MARTES_VSTR=$vstr" >> $env:GITHUB_ENV
           @"
           VSVersionInfo(
             ffi=FixedFileInfo(
@@ -77,30 +76,7 @@ jobs:
           )
           "@ | Set-Content -Path version_info.txt -Encoding UTF8
 
-      - name: Compile Martes.exe with Nuitka (native C/MSVC, avoids PyInstaller AV false positives)
-        shell: pwsh
-        run: |
-          python -m nuitka `
-            --standalone `
-            --onefile `
-            --msvc=latest `
-            --assume-yes-for-downloads `
-            --windows-console-mode=disable `
-            --enable-plugin=tk-inter `
-            --include-module=martes_cerebro `
-            --include-data-dir=assets=assets `
-            --include-data-file=martes_conocimiento.json=martes_conocimiento.json `
-            --windows-icon-from-ico=assets/martes.ico `
-            --company-name="kenzeta-cyber" `
-            --product-name="Martes Mini" `
-            --file-description="Martes Mini - Mascota de Escritorio en Pixel Art" `
-            --file-version="$env:MARTES_VSTR" `
-            --product-version="$env:MARTES_VSTR" `
-            --output-dir=dist `
-            --output-filename=Martes.exe `
-            mini_martes.py
-
-      - name: Compile & Package Martes-Mini-Portable.zip (--onedir, faster & fewer AV false positives)
+      - name: Compile & Package Martes-Mini-Portable.zip (--onedir, clean AV & fast startup)
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean --onedir --windowed --noupx `
@@ -125,11 +101,11 @@ jobs:
           $pre = if ("${{ inputs.prerelease }}" -eq "true") { "--prerelease" } else { "" }
           gh release view "${{ inputs.tag }}" 2>$null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py martes_cerebro.py martes_conocimiento.json --clobber
+            gh release upload "${{ inputs.tag }}" Martes-Mini-Portable.zip mini_martes.py martes_cerebro.py martes_conocimiento.json --clobber
           } else {
             if ($pre -ne "") {
-              gh release create "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py martes_cerebro.py martes_conocimiento.json --title "${{ inputs.title }}" --notes "${{ inputs.notes }}" --prerelease
+              gh release create "${{ inputs.tag }}" Martes-Mini-Portable.zip mini_martes.py martes_cerebro.py martes_conocimiento.json --title "${{ inputs.title }}" --notes "${{ inputs.notes }}" --prerelease
             } else {
-              gh release create "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py martes_cerebro.py martes_conocimiento.json --title "${{ inputs.title }}" --notes "${{ inputs.notes }}"
+              gh release create "${{ inputs.tag }}" Martes-Mini-Portable.zip mini_martes.py martes_cerebro.py martes_conocimiento.json --title "${{ inputs.title }}" --notes "${{ inputs.notes }}"
             }
           }

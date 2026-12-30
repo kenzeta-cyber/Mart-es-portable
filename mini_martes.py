@@ -16188,8 +16188,13 @@ class MiniMartesPet:
                     self.root.after(0, lambda err=e: (prog_win.destroy() if prog_win.winfo_exists() else None, messagebox.showerror("Error al actualizar", f"No se pudo actualizar:\n{err}")))
                 return
 
-            temp_part = os.path.join(EXE_DIR, f"Martes_update_{os.getpid()}.part")
+            is_zip_pkg = download_url.lower().split("?")[0].endswith(".zip")
+            temp_part = os.path.join(
+                EXE_DIR,
+                f"Martes_update_{os.getpid()}.zip.part" if is_zip_pkg else f"Martes_update_{os.getpid()}.part"
+            )
             final_update_exe = os.path.join(EXE_DIR, "Martes_update.exe")
+            staging_dir = os.path.join(EXE_DIR, f"_martes_update_stage_{os.getpid()}")
             try:
                 # Limpiar cualquier residuo previo
                 if os.path.exists(temp_part):
@@ -16200,7 +16205,7 @@ class MiniMartesPet:
                     download_url,
                     headers={"User-Agent": f"Martes-Mini/{APP_VERSION}"}
                 )
-                with urllib.request.urlopen(req, timeout=30) as resp:
+                with urllib.request.urlopen(req, timeout=45) as resp:
                     total_size = int(resp.headers.get("content-length", 0))
                     downloaded = 0
                     chunk_size = 64 * 1024
@@ -16231,34 +16236,60 @@ class MiniMartesPet:
                 if total_size > 0 and downloaded < total_size:
                     raise Exception(f"Descarga incompleta ({downloaded}/{total_size} bytes).")
 
-                # Martes.exe empaquetado debe tener un tamaño mínimo realista (mínimo 5 MB)
                 if downloaded < 5 * 1024 * 1024:
                     raise Exception(f"El archivo descargado es demasiado pequeño o está corrupto ({downloaded} bytes).")
 
-                # Comprobar cabecera PE válida de Windows (MZ)
-                with open(temp_part, "rb") as vf:
-                    header = vf.read(2)
-                    if header != b"MZ":
-                        raise Exception("El archivo descargado no es un ejecutable válido de Windows.")
-
-                # Pasar el archivo verificado a Martes_update.exe
-                if os.path.exists(final_update_exe):
-                    try: os.remove(final_update_exe)
+                if is_zip_pkg:
+                    import zipfile, shutil as _shutil
+                    self.root.after(0, lambda: status_lbl.config(text="Extrayendo paquete portable...") if prog_win.winfo_exists() else None)
+                    if os.path.exists(staging_dir):
+                        _shutil.rmtree(staging_dir, ignore_errors=True)
+                    os.makedirs(staging_dir, exist_ok=True)
+                    with zipfile.ZipFile(temp_part, "r") as zf:
+                        names = zf.namelist()
+                        if not any(n.lower().endswith("martes.exe") for n in names):
+                            raise Exception("El ZIP descargado no contiene Martes.exe.")
+                        zf.extractall(staging_dir)
+                    try: os.remove(temp_part)
                     except Exception: pass
-                os.rename(temp_part, final_update_exe)
 
-                def on_done():
-                    if prog_win.winfo_exists():
-                        status_lbl.config(text="¡Instalando y reiniciando...")
-                        bar_canvas.coords(bar_rect, 0, 0, 250, 8)
-                    self.root.after(600, lambda: self._apply_update_and_restart(final_update_exe))
+                    def on_done_zip():
+                        if prog_win.winfo_exists():
+                            status_lbl.config(text="¡Instalando y reiniciando...")
+                            bar_canvas.coords(bar_rect, 0, 0, 250, 8)
+                        self.root.after(600, lambda: self._apply_zip_update_and_restart(staging_dir))
 
-                self.root.after(0, on_done)
+                    self.root.after(0, on_done_zip)
+                else:
+                    # Comprobar cabecera PE válida de Windows (MZ)
+                    with open(temp_part, "rb") as vf:
+                        header = vf.read(2)
+                        if header != b"MZ":
+                            raise Exception("El archivo descargado no es un ejecutable válido de Windows.")
+
+                    if os.path.exists(final_update_exe):
+                        try: os.remove(final_update_exe)
+                        except Exception: pass
+                    os.rename(temp_part, final_update_exe)
+
+                    def on_done():
+                        if prog_win.winfo_exists():
+                            status_lbl.config(text="¡Instalando y reiniciando...")
+                            bar_canvas.coords(bar_rect, 0, 0, 250, 8)
+                        self.root.after(600, lambda: self._apply_update_and_restart(final_update_exe))
+
+                    self.root.after(0, on_done)
             except Exception as e:
                 err_msg = str(e)
                 if os.path.exists(temp_part):
                     try: os.remove(temp_part)
                     except Exception: pass
+                if os.path.exists(staging_dir):
+                    try:
+                        import shutil as _shutil
+                        _shutil.rmtree(staging_dir, ignore_errors=True)
+                    except Exception:
+                        pass
                 def on_err(msg=err_msg):
                     if prog_win.winfo_exists():
                         prog_win.destroy()
@@ -16272,6 +16303,46 @@ class MiniMartesPet:
                 self.root.after(0, on_err)
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _apply_zip_update_and_restart(self, staging_dir):
+        """Aplica actualización desde paquete portable ZIP (--onedir) conservando partidas/JSON del usuario."""
+        target_dir = EXE_DIR
+        target_exe = os.path.join(target_dir, "Martes.exe")
+        updater_bat = os.path.join(EXE_DIR, "updater.bat")
+
+        bat_script = (
+            "@echo off\r\n"
+            "chcp 65001 >nul\r\n"
+            "set \"STAGE=" + staging_dir + "\"\r\n"
+            "set \"DST=" + target_dir + "\"\r\n"
+            "ping -n 3 127.0.0.1 >nul\r\n"
+            "robocopy \"%STAGE%\" \"%DST%\" /E /IS /IT /R:15 /W:1 >nul 2>&1\r\n"
+            "rmdir /s /q \"%STAGE%\" >nul 2>&1\r\n"
+            "if exist \"" + target_exe + "\" (\r\n"
+            "    start \"\" /D \"%DST%\" \"" + target_exe + "\"\r\n"
+            ")\r\n"
+            "del \"%~f0\" >nul 2>&1\r\n"
+        )
+        with open(updater_bat, "w", encoding="utf-8", newline="") as f:
+            f.write(bat_script)
+
+        CREATE_NO_WINDOW = 0x08000000
+        CREATE_NEW_PROCESS_GROUP = 0x00000200
+        subprocess.Popen(
+            ["cmd.exe", "/c", updater_bat],
+            cwd=EXE_DIR,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
+        )
+        try:
+            self.root.quit()
+            self.root.destroy()
+        except Exception:
+            pass
+        os._exit(0)
 
     def _apply_update_and_restart(self, temp_exe):
         if IS_NUITKA:
