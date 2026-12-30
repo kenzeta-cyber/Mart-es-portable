@@ -1,10 +1,14 @@
-# 🪐 Martes Mini (`v1.4.0`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.4.1`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
 ¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
+
+## 📖 Novedades `v1.4.1` (Mart-Pedia — Mini Enciclopedia en la Tienda Secreta)
+- **📖 Mart-Pedia (Mini Enciclopedia de Bolsillo)**: Nuevo artículo desbloqueable en la **Tienda Secreta (`🛍️ SECRETO`)** con **36 fichas curadas** de Martes (Espacio, Ciencia, Tech, Juegos, Animales y Curiosidades), filtros por categoría, buscador instantáneo y botón **🎲 Dato al azar**.
+- **🔐 Nuevo Código Secreto #16 (`X/16`) + Nivel #16 en RASECTFINDER (`17` niveles en total)**: Descífralo en la Radio Espacial para desbloquear Mart-Pedia.
 
 ## ✈️🛍️ Novedades `v1.4.0` (Tienda Secreta, Avión RC 3D y 5 Nuevos Secretos)
 - **🛍️ Tienda Secreta en Mart-Mart**: Nueva pestaña modular `🛍️ SECRETO` desbloqueable vía Radio Espacial, pensada para ir creciendo con artículos especiales.

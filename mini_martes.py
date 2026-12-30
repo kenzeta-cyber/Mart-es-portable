@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.4.1"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -1063,6 +1063,7 @@ class MiniMartesPet:
             has_secret_shop = bool(sat_qm.get("sectstore_unlocked", False)) or bool(DEV_DEBUG)
             has_bed = bool(sat_qm.get("cozybuddy_unlocked", False)) or bool(DEV_DEBUG)
             has_plane = inv.get("rc_plane", 0) > 0 or bool(DEV_DEBUG)
+            has_martpedia = inv.get("martpedia", 0) > 0 or bool(DEV_DEBUG)
 
             def add_btn(parent, text, cmd, bg=None, fg=None, enabled=True, pady=2):
                 b = tk.Button(
@@ -1148,6 +1149,8 @@ class MiniMartesPet:
                 games_items.append(("🛏️ Camita de Peluche", lambda: self.show_plush_bed(force_enable=bool(DEV_DEBUG)), True))
             if has_plane:
                 games_items.append(("✈️ Avión de Escritorio (RC)", self.open_rc_plane_game, True))
+            if has_martpedia:
+                games_items.append(("📖 Mart-Pedia (Mini Enciclopedia)", self.open_martpedia_window, True))
             games_items.extend([
                 ("🧠 Simón Dice", self.open_simon_minigame, True),
                 ("👾 Aplasta el Bug", self.open_bug_squash_minigame, True),
@@ -1186,12 +1189,13 @@ class MiniMartesPet:
             ])
 
             sys_items = [
-                ("🧠 Chip de Memoria IA...", self.open_memory_chip, True),
+                ("💾 Chip de Memoria IA...", self.open_memory_chip, True),
                 ("🌐 Cerebro Online...", self.show_brain_status_dialog, True),
                 ("⚙️ Configuración...", self.open_settings_dialog, True),
                 ("🔄 Buscar Actualizaciones...", self.check_for_updates_manual, True),
             ]
             if DEV_DEBUG:
+                sys_items.insert(0, ("🧠 Cerebro IA (Paso 4)...", self.open_brain_hub, True))
                 sys_items.append(("🛠️ Dev Debug (F12)", self.open_dev_debug_menu, True))
             add_section("sys", "⚙️ Sistema e IA", sys_items)
 
@@ -2363,54 +2367,379 @@ class MiniMartesPet:
         refresh_list()
         mw.focus_force()
 
+    def _get_cerebro_martes(self):
+        """Obtiene o inicializa la instancia persistente del cerebro local (martes_cerebro.py)."""
+        cerebro = getattr(self, "_cerebro_martes", None)
+        mem = self._load_memory()
+        uname = mem.get("user_name", "").strip()
+        if cerebro is None:
+            import martes_cerebro as _mc
+            cerebro = _mc.CerebroMartes(
+                user_name=uname,
+                mem_path=os.path.join(EXE_DIR, "martes_cerebro_mem.json"),
+                conv_path=os.path.join(EXE_DIR, "martes_conversaciones.json"),
+                model_path=os.path.join(EXE_DIR, "martes_cerebro_model.json"),
+                knowledge_path=os.path.join(EXE_DIR, "martes_conocimiento.json"),
+            )
+            self._cerebro_martes = cerebro
+        elif uname and cerebro.user_name != uname:
+            cerebro.user_name = uname
+        return cerebro
+
+    def _build_brain_state(self):
+        """Snapshot del estado actual de Martes para respuestas con conciencia en vivo (Paso 3)."""
+        eco = self._load_economy_data()
+        eq = eco.get("equipped", {})
+        pn = eco.get("pet_needs", {"hunger": 100.0, "energy": 100.0, "happiness": 100.0})
+        costume = "calabaza" if eq.get("calabaza") else ("pijama" if eq.get("pijama") else None)
+        return {
+            "coins": eco.get("mart_coins", 0),
+            "flowers": len(eco.get("harvested_flowers", [])),
+            "fragments": eco.get("inventory", {}).get("code_fragments", 0),
+            "hunger": pn.get("hunger", 100.0),
+            "energy": pn.get("energy", 100.0),
+            "happiness": pn.get("happiness", 100.0),
+            "palette": self.current_palette,
+            "costume": costume,
+            "tiny_mode": bool(getattr(self, "tiny_mode_active", False)),
+            "low_grav": bool(getattr(self, "low_grav_active", False)),
+            "is_wandering": bool(self.is_wandering),
+        }
+
+    def _execute_brain_action(self, action):
+        """Ejecuta una acción estructurada devuelta por martes_cerebro.py en el hilo principal de Tkinter."""
+        if not isinstance(action, dict):
+            return
+        atype = action.get("type")
+        eco = self._load_economy_data()
+        sat = self._ensure_satellite_fleet(eco)
+        inv = eco.get("inventory", {})
+
+        if atype == "set_palette":
+            pal = action.get("palette")
+            if pal in PALETTE_THEMES:
+                self.set_palette(pal)
+        elif atype == "toggle_tiny":
+            if sat.get("tinymartes_unlocked") or DEV_DEBUG:
+                self.toggle_tiny_martes(force=action.get("force"))
+            else:
+                self.show_speech_bubble("🔒 Descifra el código secreto en la Radio para usar Modo Mini.", duration_ms=2800)
+        elif atype == "toggle_low_grav":
+            if sat.get("lowgrav_unlocked") or DEV_DEBUG:
+                self.toggle_low_grav(force=action.get("force"))
+            else:
+                self.show_speech_bubble("🔒 Descifra el código secreto en la Radio para usar Baja Gravedad.", duration_ms=2800)
+        elif atype == "retro_dance":
+            if sat.get("retrodance_unlocked") or DEV_DEBUG:
+                self.start_retro_dance()
+            else:
+                self.show_speech_bubble("🔒 Descifra el código secreto en la Radio para el Baile Retro.", duration_ms=2800)
+        elif atype == "coffee_overdrive":
+            if sat.get("coffeeover_unlocked") or DEV_DEBUG:
+                self.start_coffee_overdrive()
+            else:
+                self.show_speech_bubble("🔒 Descifra el código secreto en la Radio para Sobredosis de Café.", duration_ms=2800)
+        elif atype == "backflip":
+            self.start_backflip(force_double=bool(action.get("double", False)))
+        elif atype == "dance":
+            self.start_dance()
+        elif atype == "balloon":
+            self.start_balloon()
+        elif atype == "bubbles":
+            self.start_bubbles()
+        elif atype == "dice":
+            self.start_dice_roll()
+        elif atype == "sleep":
+            if not self.is_sleeping:
+                self.toggle_sleep()
+        elif atype == "set_wander":
+            want = bool(action.get("enabled", True))
+            if self.is_wandering != want:
+                self.toggle_wander()
+        elif atype == "open_rc_plane":
+            if inv.get("rc_plane", 0) > 0 or DEV_DEBUG:
+                self.open_rc_plane_game()
+            else:
+                self.show_speech_bubble("🔒 Compra el Avión RC en la Tienda Secreta primero.", duration_ms=2800)
+        elif atype == "open_shop":
+            tab = action.get("tab", "normal")
+            if tab == "secret" and (sat.get("sectstore_unlocked") or DEV_DEBUG):
+                self.open_mart_mart(initial_tab="secret")
+            else:
+                self.open_mart_mart()
+        elif atype == "open_radio":
+            self.open_antenna_radio_window(debug_unlock=bool(DEV_DEBUG))
+        elif atype == "open_satellite":
+            self.open_satellite_workshop()
+        elif atype == "open_brain_hub":
+            self.open_brain_hub(initial_tab=action.get("tab", "history"))
+        elif atype == "set_timer":
+            secs = max(1, int(action.get("seconds", 60)))
+            lbl = action.get("label", "Temporizador")
+            def _fire_timer():
+                if self.is_sleeping:
+                    self.wake_up()
+                self.do_hop(height=-13.0)
+                try:
+                    import winsound
+                    winsound.Beep(880, 120)
+                    winsound.Beep(1175, 160)
+                except Exception:
+                    pass
+                self.show_speech_bubble(f"⏰ ¡Tiempo cumplido! ({lbl})", duration_ms=5200)
+            self.root.after(secs * 1000, _fire_timer)
+
+    def open_brain_hub(self, initial_tab="history"):
+        """🧠 Panel visual del Cerebro IA propio (Paso 4): Historial, Tareas, Memoria y Enseñanza en vivo."""
+        if hasattr(self, "brain_hub_win") and self.brain_hub_win and self.brain_hub_win.winfo_exists():
+            try:
+                self.brain_hub_win.destroy()
+            except Exception:
+                pass
+        try:
+            cerebro = self._get_cerebro_martes()
+        except Exception:
+            self.show_speech_bubble("No encontré martes_cerebro.py junto a Martes.", duration_ms=2600)
+            return
+
+        theme = PALETTE_THEMES[self.current_palette]
+        bw = tk.Toplevel(self.root)
+        self.brain_hub_win = bw
+        bw.title("Cerebro IA - Martes (Paso 4)")
+        bw.attributes("-topmost", True)
+        bw.overrideredirect(True)
+        bw.config(bg=theme["accent"])
+
+        pw, ph = 486, 448
+        px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
+        py = max(10, int(self.pos_y - ph - 10))
+        bw.geometry(f"{pw}x{ph}+{px}+{py}")
+
+        def start_drag(e):
+            bw._dx, bw._dy = e.x, e.y
+        def do_drag(e):
+            bw.geometry(f"+{bw.winfo_x() + e.x - bw._dx}+{bw.winfo_y() + e.y - bw._dy}")
+
+        inner = tk.Frame(bw, bg=theme["bg"])
+        inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+        top_f = tk.Frame(inner, bg=theme["bg"])
+        top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
+        tl = tk.Label(top_f, text="🧠 CEREBRO IA LOCAL — MARTES (PASO 4)", font=("Consolas", 9, "bold"),
+                      fg=theme["accent"], bg=theme["bg"])
+        tl.pack(side=tk.LEFT)
+        for wd in (top_f, tl):
+            wd.bind("<Button-1>", start_drag)
+            wd.bind("<B1-Motion>", do_drag)
+        cb = tk.Label(top_f, text="✕", font=("Consolas", 11, "bold"), fg=theme["border"], bg=theme["bg"], cursor="hand2")
+        cb.pack(side=tk.RIGHT)
+        cb.bind("<Button-1>", lambda e: bw.destroy())
+
+        tab_bar = tk.Frame(inner, bg=theme["bg"])
+        tab_bar.pack(fill=tk.X, padx=10, pady=(0, 6))
+        content = tk.Frame(inner, bg=theme["bg"])
+        content.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 8))
+
+        cur_tab = {"k": initial_tab}
+        tab_btns = {}
+
+        def render_tab(key):
+            cur_tab["k"] = key
+            for k, btn in tab_btns.items():
+                sel = (k == key)
+                btn.config(
+                    bg=theme["accent"] if sel else theme["input_bg"],
+                    fg="#000000" if sel else theme["text"]
+                )
+            for ch in content.winfo_children():
+                ch.destroy()
+
+            if key == "history":
+                hdr = tk.Frame(content, bg=theme["bg"])
+                hdr.pack(fill=tk.X, pady=(0, 4))
+                tk.Label(hdr, text="Conversaciones guardadas (martes_conversaciones.json)",
+                         font=("Consolas", 7), fg=theme["border"], bg=theme["bg"]).pack(side=tk.LEFT)
+                def _save_now():
+                    cerebro.save_current_conversation()
+                    render_tab("history")
+                tk.Button(hdr, text="💾 Guardar actual", font=("Consolas", 7, "bold"),
+                          bg=theme["accent"], fg="#000000", bd=0, cursor="hand2", padx=6, pady=2,
+                          command=_save_now).pack(side=tk.RIGHT)
+
+                sessions = cerebro.list_conversations(limit=15)
+                pane = tk.Frame(content, bg=theme["bg"])
+                pane.pack(fill=tk.BOTH, expand=True)
+
+                lb = tk.Listbox(pane, width=22, font=("Consolas", 7), bg=theme["input_bg"], fg=theme["text"],
+                                selectbackground=theme["accent"], selectforeground="#000000", bd=1, relief="solid")
+                lb.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 6))
+
+                txt = tk.Text(pane, font=("Consolas", 7), bg=theme["input_bg"], fg=theme["text"],
+                              wrap=tk.WORD, bd=1, relief="solid", padx=6, pady=4)
+                txt.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+                for i, s in enumerate(sessions, 1):
+                    lb.insert(tk.END, f"{i}. {s.get('title', 'Charla')[:22]}")
+
+                def _show_sess(evt=None):
+                    sel = lb.curselection()
+                    if not sel or sel[0] >= len(sessions):
+                        return
+                    s = sessions[sel[0]]
+                    txt.config(state=tk.NORMAL)
+                    txt.delete("1.0", tk.END)
+                    txt.insert(tk.END, f"📖 {s.get('title', 'Charla')}\n[{s.get('saved_at', '')}]\n" + "─" * 34 + "\n")
+                    for m in s.get("messages", []):
+                        who = "Tú" if m.get("role") == "user" else "Martes"
+                        txt.insert(tk.END, f"{who}: {m.get('text', '')}\n\n")
+                    txt.config(state=tk.DISABLED)
+
+                lb.bind("<<ListboxSelect>>", _show_sess)
+                if sessions:
+                    lb.selection_set(0)
+                    _show_sess()
+                else:
+                    txt.insert(tk.END, "Aún no hay conversaciones guardadas.\nHabla con Martes y se guardarán aquí.")
+                    txt.config(state=tk.DISABLED)
+
+            elif key == "tasks":
+                tk.Label(content, text="Lista de pendientes (también puedes decir «apunta tarea: ...» en el chat):",
+                         font=("Consolas", 7), fg=theme["border"], bg=theme["bg"]).pack(anchor="w", pady=(0, 4))
+                add_t = tk.Frame(content, bg=theme["bg"])
+                add_t.pack(fill=tk.X, pady=(0, 6))
+                t_var = tk.StringVar()
+                t_ent = tk.Entry(add_t, textvariable=t_var, font=("Consolas", 8),
+                                 bg=theme["input_bg"], fg=theme["text"], insertbackground=theme["accent"], bd=1, relief="solid")
+                t_ent.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 4))
+                def _add_t(evt=None):
+                    if cerebro.add_task(t_var.get()):
+                        t_var.set("")
+                        render_tab("tasks")
+                t_ent.bind("<Return>", _add_t)
+                tk.Button(add_t, text="+ Añadir", font=("Consolas", 7, "bold"),
+                          bg="#58ff8a", fg="#000000", bd=0, cursor="hand2", padx=8, pady=3,
+                          command=_add_t).pack(side=tk.RIGHT)
+
+                tasks = cerebro.list_tasks()
+                tlist = tk.Frame(content, bg=theme["bg"])
+                tlist.pack(fill=tk.BOTH, expand=True)
+                if not tasks:
+                    tk.Label(tlist, text="No tienes tareas pendientes todavía.",
+                             font=("Consolas", 8), fg=theme["border"], bg=theme["bg"]).pack(pady=18)
+                else:
+                    for idx, t in enumerate(tasks[-10:], max(1, len(tasks) - 9)):
+                        done = bool(t.get("done"))
+                        row = tk.Frame(tlist, bg=theme["input_bg"], bd=1, relief="solid")
+                        row.pack(fill=tk.X, pady=2)
+                        tk.Button(
+                            row, text="✅" if done else "⬜", font=("Consolas", 8),
+                            bg=theme["input_bg"], fg="#58ff8a" if done else theme["text"],
+                            bd=0, cursor="hand2", padx=4,
+                            command=lambda i=idx: [cerebro.toggle_task(i), render_tab("tasks")]
+                        ).pack(side=tk.LEFT, padx=(4, 2))
+                        tk.Label(
+                            row, text=f"{idx}. {t.get('text', '')}", font=("Consolas", 8),
+                            fg="#58ff8a" if done else theme["text"], bg=theme["input_bg"],
+                            anchor="w", wraplength=340, justify=tk.LEFT
+                        ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2, pady=3)
+                        tk.Button(
+                            row, text="✕", font=("Consolas", 7, "bold"), bg="#5c1a1a", fg="#fff",
+                            bd=0, cursor="hand2", padx=5,
+                            command=lambda i=idx: [cerebro.delete_task(i), render_tab("tasks")]
+                        ).pack(side=tk.RIGHT, padx=4, pady=2)
+
+            elif key == "memory":
+                mem_box = tk.Text(content, height=12, font=("Consolas", 8), bg=theme["input_bg"], fg=theme["text"],
+                                  wrap=tk.WORD, bd=1, relief="solid", padx=8, pady=6)
+                mem_box.pack(fill=tk.BOTH, expand=True, pady=(0, 6))
+                mem_box.insert(tk.END, cerebro.get_memory_summary())
+                mem_box.config(state=tk.DISABLED)
+
+                add_f = tk.Frame(content, bg=theme["bg"])
+                add_f.pack(fill=tk.X, pady=(0, 4))
+                fact_var = tk.StringVar()
+                ent = tk.Entry(add_f, textvariable=fact_var, font=("Consolas", 8),
+                               bg=theme["input_bg"], fg=theme["text"], insertbackground=theme["accent"], bd=1, relief="solid")
+                ent.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 4))
+                def _add_f():
+                    if cerebro.add_fact(fact_var.get()):
+                        fact_var.set("")
+                        render_tab("memory")
+                tk.Button(add_f, text="+ Recordar", font=("Consolas", 7, "bold"),
+                          bg=theme["accent"], fg="#000000", bd=0, cursor="hand2", padx=8, pady=3,
+                          command=_add_f).pack(side=tk.RIGHT)
+
+                tk.Button(content, text="🗑️ Reiniciar memoria personal", font=("Consolas", 7, "bold"),
+                          bg="#5c1a1a", fg="#ffffff", bd=0, cursor="hand2", pady=3,
+                          command=lambda: [cerebro.reset_memory(), render_tab("memory")]).pack(fill=tk.X)
+
+            elif key == "teach":
+                tk.Label(content, text="Enséñale respuestas exactas en vivo (sin reiniciar):",
+                         font=("Consolas", 7), fg=theme["border"], bg=theme["bg"]).pack(anchor="w", pady=(0, 4))
+                form = tk.Frame(content, bg=theme["input_bg"], bd=1, relief="solid", padx=6, pady=6)
+                form.pack(fill=tk.X, pady=(0, 6))
+                trig_v, ans_v = tk.StringVar(), tk.StringVar()
+                tk.Label(form, text="Cuando diga:", font=("Consolas", 7, "bold"), fg=theme["accent"], bg=theme["input_bg"]).grid(row=0, column=0, sticky="w", pady=2)
+                tk.Entry(form, textvariable=trig_v, font=("Consolas", 8), bg=theme["bg"], fg=theme["text"],
+                         insertbackground=theme["accent"], width=34).grid(row=0, column=1, padx=(6, 0), pady=2, sticky="ew")
+                tk.Label(form, text="Responde:", font=("Consolas", 7, "bold"), fg=theme["accent"], bg=theme["input_bg"]).grid(row=1, column=0, sticky="w", pady=2)
+                tk.Entry(form, textvariable=ans_v, font=("Consolas", 8), bg=theme["bg"], fg=theme["text"],
+                         insertbackground=theme["accent"], width=34).grid(row=1, column=1, padx=(6, 0), pady=2, sticky="ew")
+                form.columnconfigure(1, weight=1)
+                def _save_rule():
+                    if cerebro.add_learned_rule(trig_v.get(), ans_v.get()):
+                        trig_v.set("")
+                        ans_v.set("")
+                        render_tab("teach")
+                tk.Button(form, text="🎓 Guardar frase", font=("Consolas", 7, "bold"),
+                          bg="#58ff8a", fg="#000000", bd=0, cursor="hand2", pady=3,
+                          command=_save_rule).grid(row=2, column=0, columnspan=2, sticky="ew", pady=(5, 0))
+
+                rules = cerebro.memory.get("learned_rules", [])
+                rlist = tk.Frame(content, bg=theme["bg"])
+                rlist.pack(fill=tk.BOTH, expand=True)
+                if not rules:
+                    tk.Label(rlist, text="Aún no has enseñado frases personalizadas.",
+                             font=("Consolas", 7), fg=theme["border"], bg=theme["bg"]).pack(pady=12)
+                else:
+                    for r in rules[-6:]:
+                        row = tk.Frame(rlist, bg=theme["input_bg"], bd=1, relief="solid")
+                        row.pack(fill=tk.X, pady=2)
+                        tk.Label(row, text=f"«{r['trigger']}» → {r['reply']}", font=("Consolas", 7),
+                                 fg=theme["text"], bg=theme["input_bg"], anchor="w", wraplength=340, justify=tk.LEFT).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=6, pady=3)
+                        tk.Button(row, text="✕", font=("Consolas", 7, "bold"), bg="#5c1a1a", fg="#fff",
+                                  bd=0, cursor="hand2", padx=5,
+                                  command=lambda tr=r["trigger"]: [cerebro.delete_learned_rule(tr), render_tab("teach")]).pack(side=tk.RIGHT, padx=4, pady=2)
+
+        for tk_key, tk_lbl in (("history", "📚 Historial"), ("tasks", "📝 Tareas"), ("memory", "🧠 Memoria"), ("teach", "🎓 Enseñar")):
+            b = tk.Button(tab_bar, text=tk_lbl, font=("Consolas", 7, "bold"),
+                          bg=theme["input_bg"], fg=theme["text"], bd=1, relief="solid", cursor="hand2", pady=3,
+                          command=lambda k=tk_key: render_tab(k))
+            b.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+            tab_btns[tk_key] = b
+
+        bw._debug_render_tab = render_tab
+        render_tab(initial_tab)
+        bw.bind("<Escape>", lambda e: bw.destroy())
+        bw.focus_force()
+
     def _offline_smart_reply(self, question, q_lower):
-        """Motor de conversación offline enriquecido + Chip de Memoria IA."""
+        """Motor de conversación offline enriquecido + Cerebro IA propio (Paso 3)."""
         mem = self._load_memory()
         uname = mem.get("user_name", "").strip()
         facts = mem.get("facts", [])
         who = uname if uname else "humano"
         eco = self._load_economy_data()
         eq = eco.get("equipped", {})
+        self._pending_brain_action = None
 
-        # 1. Calculadora rápida offline (ej. "25 * 4", "cuanto es 10 + 5")
-        m_calc = re.search(r'(\d+(?:\.\d+)?)\s*([+\-*/])\s*(\d+(?:\.\d+)?)', q_lower)
-        if m_calc:
-            a, op, b = float(m_calc.group(1)), m_calc.group(2), float(m_calc.group(3))
-            try:
-                if op == '+': res = a + b
-                elif op == '-': res = a - b
-                elif op == '*': res = a * b
-                else: res = a / b if b != 0 else None
-                if res is not None:
-                    res_s = int(res) if res == int(res) else round(res, 4)
-                    return f"¡Fácil, {who}! Mis circuitos dicen que es **{res_s}** 🧮✨"
-                return "¡División entre cero detectada! Casi explota mi núcleo marciano 💥"
-            except Exception:
-                pass
-
-        # 2. Hora y fecha actual
-        if any(k in q_lower for k in ["que hora es", "qué hora es", "la hora", "hora actual"]):
-            now = time.strftime("%H:%M")
-            return f"Son las **{now}** en tu PC, {who} 🕒✨"
-        if any(k in q_lower for k in ["que dia es", "qué día es", "que fecha", "qué fecha", "fecha de hoy"]):
-            fecha = time.strftime("%d/%m/%Y")
-            return f"Hoy es **{fecha}** 📅🪐 ¡Buen momento para depurar o plantar flores!"
-
-        # 3. Consultar economía / inventario
-        if any(k in q_lower for k in ["monedas", "mart-coins", "dinero", "cuanto tengo", "cuánto tengo", "inventario", "mis flores", "fragmentos"]):
-            coins = eco.get("mart_coins", 0)
-            fl_cnt = len(eco.get("harvested_flowers", []))
-            frags = eco.get("inventory", {}).get("code_fragments", 0)
-            return f"Tienes **{coins} 🪙 Mart-Coins**, **{fl_cnt} 🌸 flores** cosechadas y **{frags} 🧩 fragmentos de código**, {who}."
-
-        # 4. Motor Conversacional Propio (martes_cerebro.py — Paso 1)
-        # Reacciona brevemente al disfraz si preguntan cómo está Martes
-        if eq.get("pijama") and any(k in q_lower for k in ["como estas", "cómo estás", "que tal", "qué tal"]):
+        # Reacción rápida al disfraz si preguntan cómo está Martes (sin pisar consultas de energía/estado)
+        if eq.get("pijama") and any(k in q_lower for k in ["como estas", "cómo estás", "que tal", "qué tal"]) and "energ" not in q_lower:
             return f"Cómodo con mi pijama estelar, {who}. Listo para un café tranquilo."
-        if eq.get("calabaza") and any(k in q_lower for k in ["como estas", "cómo estás", "que tal", "qué tal"]):
+        if eq.get("calabaza") and any(k in q_lower for k in ["como estas", "cómo estás", "que tal", "qué tal"]) and "energ" not in q_lower:
             return f"En modo espectral con mi calabaza, {who}. Sobrio pero inquietante."
 
-        # 5. Adivinanzas rápidas
+        # Adivinanzas rápidas
         if any(k in q_lower for k in ["adivinanza", "acertijo"]):
             return random.choice([
                 "Tiene teclas pero no abre puertas, tiene espacio pero no orbita... el teclado.",
@@ -2418,18 +2747,9 @@ class MiniMartesPet:
             ])
 
         try:
-            cerebro = getattr(self, "_cerebro_martes", None)
-            if cerebro is None:
-                import martes_cerebro as _mc
-                cerebro = _mc.CerebroMartes(
-                    user_name=uname,
-                    mem_path=os.path.join(EXE_DIR, "martes_cerebro_mem.json"),
-                    conv_path=os.path.join(EXE_DIR, "martes_conversaciones.json"),
-                )
-                self._cerebro_martes = cerebro
-            elif uname and cerebro.user_name != uname:
-                cerebro.user_name = uname
-            reply, meta = cerebro.responder(question, return_meta=True)
+            cerebro = self._get_cerebro_martes()
+            state = self._build_brain_state()
+            reply, meta = cerebro.responder(question, return_meta=True, state=state)
             if meta.get("intent") == "presentacion" and meta.get("user_name"):
                 mem["user_name"] = meta["user_name"]
                 self._save_memory(mem)
@@ -2438,6 +2758,8 @@ class MiniMartesPet:
                     facts.append(meta["fact"])
                     mem["facts"] = facts[-40:]
                     self._save_memory(mem)
+            if meta.get("action"):
+                self._pending_brain_action = meta["action"]
             # Guardar conversación de escritorio automáticamente
             cerebro.save_current_conversation()
             if meta.get("intent") != "desconocido":
@@ -8709,7 +9031,7 @@ class MiniMartesPet:
         sw.focus_force()
 
     def _get_secret_store_catalog(self):
-        """Catálogo modular de la Tienda Secreta (SECTSTORE — v1.4.0+, expandible)."""
+        """Catálogo modular de la Tienda Secreta (SECTSTORE — v1.4.x, expandible)."""
         return [
             {
                 "id": "rc_plane",
@@ -8721,7 +9043,210 @@ class MiniMartesPet:
                 "use_label": "✈️ Volar Avión",
                 "on_use": self.open_rc_plane_game,
             },
+            {
+                "id": "martpedia",
+                "name": "📖 Mart-Pedia (Mini Enciclopedia)",
+                "price": 90,
+                "unlock_key": "martpedia_unlocked",
+                "hint": "Código #16",
+                "desc": "Mini enciclopedia de bolsillo con 36 datos selectos de Martes (Espacio, Ciencia, Tech, Juegos y Animales), buscador y botón Dato al azar.",
+                "use_label": "📖 Abrir Mart-Pedia",
+                "on_use": self.open_martpedia_window,
+            },
         ]
+
+    def open_martpedia_window(self):
+        """📖 Mart-Pedia (v1.4.1): Mini enciclopedia de bolsillo desbloqueable en la Tienda Secreta (MARTPEDIA)."""
+        if hasattr(self, "martpedia_win") and self.martpedia_win and self.martpedia_win.winfo_exists():
+            self.martpedia_win.lift()
+            self.martpedia_win.focus_force()
+            return
+
+        POCKET_ENTRIES = [
+            # Espacio
+            ("Marte", "Espacio", "Cuarto planeta del sistema solar, famoso por su óxido de hierro rojizo, el volcán Monte Olimpo y, modestia aparte, por inspirar mi nombre."),
+            ("Agujero Negro", "Espacio", "Región del espacio con gravedad tan intensa que ni la luz puede escapar una vez cruza su horizonte de sucesos."),
+            ("Supernova", "Espacio", "Explosión colosal al final de la vida de una estrella masiva, capaz de brillar más que toda su galaxia y forjar elementos pesados."),
+            ("Año Luz", "Espacio", "No mide tiempo sino distancia: es lo que recorre la luz en un año completo, unos 9.46 billones de kilómetros."),
+            ("Saturno", "Espacio", "Gigante gaseoso famoso por sus anillos de hielo y roca; su densidad media es menor que la del agua."),
+            ("Aurora Boreal", "Espacio", "Cortinas de luz en el cielo polar causadas por partículas del viento solar chocando con el campo magnético terrestre."),
+            # Ciencia
+            ("Átomo", "Ciencia", "Unidad básica de la materia química: un núcleo de protones y neutrones rodeado por una nube de electrones."),
+            ("ADN", "Ciencia", "Molécula en doble hélice que guarda las instrucciones genéticas para construir y hacer funcionar a casi todos los seres vivos."),
+            ("Fotosíntesis", "Ciencia", "Proceso con el que las plantas usan luz solar, agua y CO2 para producir su alimento y liberar oxígeno."),
+            ("Dinosaurios", "Ciencia", "Dominaron la Tierra más de 160 millones de años hasta el impacto de un asteroide hace 66 millones de años; las aves modernas son sus descendientes."),
+            ("Relatividad", "Ciencia", "Teoría de Einstein que mostró que el tiempo y el espacio se curvan con la gravedad y que masa y energía equivalen (E = mc²)."),
+            ("Arcoíris", "Ciencia", "Aparece cuando la luz solar entra en gotas de lluvia, se refracta, rebota dentro y se separa en el espectro de colores."),
+            # Tech
+            ("Python", "Tech", "Lenguaje de programación legible y versátil usado en IA, ciencia de datos, automatización y para darme vida a mí."),
+            ("Memoria RAM", "Tech", "El escritorio de trabajo ultrarrápido de tu PC: guarda los programas activos temporalmente y se borra al apagar."),
+            ("Shader", "Tech", "Pequeño programa que calcula el color y la iluminación de cada píxel en pantalla, como el cel-shading de mi Mini Jet 3D."),
+            ("Pixel Art", "Tech", "Arte digital donde cada píxel se coloca con intención y paletas limitadas, heredando el encanto clásico de las consolas retro."),
+            ("Bug", "Tech", "Error en un programa que lo hace comportarse de forma inesperada; el nombre se popularizó tras hallar una polilla real en un relé en 1947."),
+            ("Sistema Binario", "Tech", "Usa solo 0 y 1 para representar cualquier número, texto o imagen, encajando perfecto con circuitos eléctricos."),
+            # Juegos
+            ("Easter Egg", "Juegos", "Secreto o guiño escondido por los desarrolladores para los jugadores curiosos, como los códigos de mi Radio Espacial."),
+            ("Sprite", "Juegos", "Imagen 2D de un personaje u objeto; un spritesheet reúne varios frames en una sola hoja para animarlo."),
+            ("Chiptune", "Juegos", "Música retro creada con ondas simples (cuadrada, triangular, ruido) como las de los chips de sonido clásicos."),
+            ("Speedrun", "Juegos", "Completar un videojuego en el menor tiempo posible dominando rutas óptimas, reflejos y mecánicas avanzadas."),
+            ("Minecraft", "Juegos", "Juego sandbox de bloques donde puedes explorar, sobrevivir, construir mundos infinitos y crear circuitos con redstone."),
+            ("Terraria", "Juegos", "Aventura sandbox 2D llena de exploración subterránea, jefes épicos, construcción y cientos de objetos y biomas."),
+            # Animales
+            ("Ajolote", "Animales", "Anfibio mexicano fascinante que conserva rasgos juveniles toda su vida y puede regenerar extremidades, cola y hasta partes del corazón."),
+            ("Pulpo", "Animales", "Tiene tres corazones, sangre azul con cobre y una inteligencia asombrosa para camuflarse y resolver acertijos."),
+            ("Tardígrado", "Animales", "Animal microscópico («oso de agua») casi indestructible, capaz de sobrevivir a radiación, frío extremo y el vacío espacial."),
+            ("Pato", "Animales", "Sus plumas son impermeables gracias a un aceite natural y sus patas palmeadas lo vuelven un nadador experto. ¡Cuac elegante!"),
+            ("Colibrí", "Animales", "Bate sus alas docenas de veces por segundo y es la única ave capaz de volar sostenidamente hacia atrás."),
+            ("Búho", "Animales", "Puede girar la cabeza hasta 270° y sus plumas especiales amortiguan el aire para volar casi en silencio absoluto."),
+            # Curiosidades
+            ("Origami Espacial", "Curio.", "El arte japonés de doblar papel inspiró el diseño de paneles solares plegables que se despliegan en satélites reales."),
+            ("Número Pi", "Curio.", "π ≈ 3.14159... es la relación entre la circunferencia de un círculo y su diámetro; sus decimales nunca terminan ni se repiten."),
+            ("Ajedrez", "Curio.", "Juego milenario de estrategia con más posiciones posibles que átomos estimados en el universo observable."),
+            ("Café", "Curio.", "Su cafeína bloquea temporalmente la adenosina para darte alerta, aunque conviene no pasarse como en mi modo COFFEEOVER."),
+            ("Regla 20-20-20", "Curio.", "Para descansar la vista frente a la PC: cada 20 minutos mira algo a 6 metros de distancia durante 20 segundos."),
+            ("Técnica Pomodoro", "Curio.", "Divide el estudio o trabajo en bloques de 25 minutos de foco total y 5 minutos de pausa para rendir sin agotarte."),
+        ]
+
+        theme = PALETTE_THEMES[self.current_palette]
+        mw = tk.Toplevel(self.root)
+        self.martpedia_win = mw
+        mw.title("Mart-Pedia — Mini Enciclopedia")
+        mw.attributes("-topmost", True)
+        mw.overrideredirect(True)
+        mw.config(bg="#ffd54f")
+
+        pw, ph = 472, 424
+        px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
+        py = max(10, int(self.pos_y - ph - 10))
+        mw.geometry(f"{pw}x{ph}+{px}+{py}")
+
+        def start_drag(e):
+            mw._dx, mw._dy = e.x, e.y
+        def do_drag(e):
+            mw.geometry(f"+{mw.winfo_x() + e.x - mw._dx}+{mw.winfo_y() + e.y - mw._dy}")
+
+        inner = tk.Frame(mw, bg=theme["bg"])
+        inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+        top_f = tk.Frame(inner, bg=theme["bg"])
+        top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
+        tl = tk.Label(top_f, text=f"📖 MART-PEDIA — EDICIÓN BOLSILLO ({len(POCKET_ENTRIES)} fichas)",
+                      font=("Consolas", 8, "bold"), fg="#ffd54f", bg=theme["bg"])
+        tl.pack(side=tk.LEFT)
+        for wd in (top_f, tl):
+            wd.bind("<Button-1>", start_drag)
+            wd.bind("<B1-Motion>", do_drag)
+        cb = tk.Label(top_f, text="✕", font=("Consolas", 11, "bold"), fg=theme["border"], bg=theme["bg"], cursor="hand2")
+        cb.pack(side=tk.RIGHT)
+        cb.bind("<Button-1>", lambda e: mw.destroy())
+
+        # Barra de categorías
+        cat_f = tk.Frame(inner, bg=theme["bg"])
+        cat_f.pack(fill=tk.X, padx=10, pady=(0, 4))
+        cur_cat = {"v": "Todo"}
+        cat_btns = {}
+
+        # Buscador rápido + botón Dato al azar
+        srch_f = tk.Frame(inner, bg=theme["bg"])
+        srch_f.pack(fill=tk.X, padx=10, pady=(0, 5))
+        q_var = tk.StringVar()
+        tk.Label(srch_f, text="🔍", font=("Consolas", 9), fg=theme["accent"], bg=theme["bg"]).pack(side=tk.LEFT)
+        q_ent = tk.Entry(srch_f, textvariable=q_var, font=("Consolas", 8),
+                         bg=theme["input_bg"], fg=theme["text"], insertbackground=theme["accent"], bd=1, relief="solid")
+        q_ent.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 6))
+
+        # Cuerpo dividido: lista izquierda + ficha derecha
+        pane = tk.Frame(inner, bg=theme["bg"])
+        pane.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 4))
+        lb = tk.Listbox(pane, width=20, font=("Consolas", 8), bg=theme["input_bg"], fg=theme["text"],
+                        selectbackground="#ffd54f", selectforeground="#000000", bd=1, relief="solid")
+        lb.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 6))
+
+        card = tk.Frame(pane, bg=theme["input_bg"], bd=1, relief="solid", padx=8, pady=8)
+        card.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        c_cat = tk.Label(card, text="", font=("Consolas", 7, "bold"), fg="#58d5ff", bg=theme["input_bg"], anchor="w")
+        c_cat.pack(fill=tk.X)
+        c_title = tk.Label(card, text="", font=("Consolas", 11, "bold"), fg="#ffd54f", bg=theme["input_bg"], anchor="w")
+        c_title.pack(fill=tk.X, pady=(2, 6))
+        c_body = tk.Label(card, text="", font=("Consolas", 8), fg=theme["text"], bg=theme["input_bg"],
+                          wraplength=255, justify=tk.LEFT, anchor="nw")
+        c_body.pack(fill=tk.BOTH, expand=True)
+
+        filtered = {"items": list(POCKET_ENTRIES)}
+
+        def show_entry(item):
+            t_s, cat_s, ans_s = item
+            c_cat.config(text=f"CATEGORÍA: {cat_s.upper()}")
+            c_title.config(text=t_s)
+            c_body.config(text=ans_s)
+
+        def refresh_list(*_):
+            q = q_var.get().strip().lower()
+            cat = cur_cat["v"]
+            res = []
+            for it in POCKET_ENTRIES:
+                if cat != "Todo" and it[1] != cat:
+                    continue
+                if q and (q not in it[0].lower() and q not in it[2].lower() and q not in it[1].lower()):
+                    continue
+                res.append(it)
+            filtered["items"] = res
+            lb.delete(0, tk.END)
+            for it in res:
+                lb.insert(tk.END, it[0])
+            if res:
+                lb.selection_set(0)
+                show_entry(res[0])
+            else:
+                c_cat.config(text="SIN RESULTADOS")
+                c_title.config(text="—")
+                c_body.config(text="No encontré ese tema en la edición de bolsillo.")
+
+        def on_select(evt=None):
+            sel = lb.curselection()
+            if sel and sel[0] < len(filtered["items"]):
+                show_entry(filtered["items"][sel[0]])
+
+        lb.bind("<<ListboxSelect>>", on_select)
+        q_var.trace_add("write", refresh_list)
+
+        def pick_random():
+            it = random.choice(POCKET_ENTRIES)
+            show_entry(it)
+            self.do_hop(height=-9.0)
+            self.show_speech_bubble(f"📖 {it[0]}: {it[2]}", duration_ms=5200)
+
+        tk.Button(srch_f, text="🎲 Dato al azar", font=("Consolas", 7, "bold"),
+                  bg="#ffd54f", fg="#000000", bd=0, cursor="hand2", padx=8, pady=3,
+                  command=pick_random).pack(side=tk.RIGHT)
+
+        def set_cat(c_name):
+            cur_cat["v"] = c_name
+            for k, btn in cat_btns.items():
+                sel = (k == c_name)
+                btn.config(
+                    bg="#ffd54f" if sel else theme["input_bg"],
+                    fg="#000000" if sel else theme["text"]
+                )
+            refresh_list()
+
+        for cname in ("Todo", "Espacio", "Ciencia", "Tech", "Juegos", "Animales", "Curio."):
+            b = tk.Button(cat_f, text=cname, font=("Consolas", 6, "bold"),
+                          bg=theme["input_bg"], fg=theme["text"], bd=1, relief="solid", cursor="hand2", pady=2, padx=3,
+                          command=lambda c=cname: set_cat(c))
+            b.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+            cat_btns[cname] = b
+
+        tk.Label(
+            inner, text="✨ Edición de Bolsillo v1.4.1 — Próximamente expandida con el Cerebro IA v1.5.0",
+            font=("Consolas", 6), fg=theme["border"], bg=theme["bg"]
+        ).pack(pady=(0, 6))
+
+        mw._debug_set_cat = set_cat
+        mw._debug_random = pick_random
+        set_cat("Todo")
+        mw.bind("<Escape>", lambda e: mw.destroy())
+        mw.focus_force()
 
     def open_chaseplane_window(self, first_time=False):
         """✈️ Código secreto CHASEPLANE: desbloquea el Avión de Escritorio (RC) en la Tienda Secreta."""
@@ -10436,6 +10961,23 @@ class MiniMartesPet:
                 "note_code": "RETRODANCE",
                 "note_desc": "Escribe RETRODANCE en el compartimento morado para desbloquear el Baile Retro Combo de Martes.",
             },
+            {
+                "id": "code_martpedia",
+                "tab": "#16 Pedia",
+                "title": "Nivel 16: Código #16 — Mart-Pedia (9 letras repetibles + 4 señuelos)",
+                "bank_title": "📖 SEÑALES DE ENCICLOPEDIA (clic para colocar — repetibles)",
+                "target": ["M", "A", "R", "T", "P", "E", "D", "I", "A"],
+                "allow_repeat": True,
+                "decoy_groups": [(["O", "S", "N", "L", "U", "C", "K", "B"], 4)],
+                "reward": 55,
+                "hints": [
+                    "🔍 Pista 1/2: Martes + enciclopedia en un solo nombre (MART + PEDIA, 9 letras).",
+                    "🔍 Pista 2/2: Empieza con 'MART', repite la 'A' y termina en 'PEDIA'.",
+                ],
+                "note_title": "📜 NOTA #16 — CÓDIGO MARTPEDIA",
+                "note_code": "MARTPEDIA",
+                "note_desc": "Escribe MARTPEDIA en el compartimento morado para desbloquear la Mini Enciclopedia en la Tienda Secreta.",
+            },
         ]
 
     def open_rasectfinder_notes_popup(self):
@@ -11640,7 +12182,7 @@ class MiniMartesPet:
         def _update_codes_counter():
             d_c = self._load_economy_data()
             found = self._ensure_satellite_fleet(d_c).get("radio_codes_found", [])
-            return f"({len(found)}/15)"
+            return f"({len(found)}/16)"
 
         def open_secret_compartment(animate=True):
             if r_state["unlocked"] and radio_cv.itemcget(code_win_id, "state") == "normal":
@@ -12108,6 +12650,26 @@ class MiniMartesPet:
                 )
                 code_var.set("")
                 self.start_retro_dance()
+            elif code == "MARTPEDIA":
+                first_time = (not s_k.get("martpedia_unlocked")) and ("MARTPEDIA" not in found)
+                dirty = False
+                if not s_k.get("martpedia_unlocked"):
+                    s_k["martpedia_unlocked"] = True
+                    dirty = True
+                if "MARTPEDIA" not in found:
+                    found.append("MARTPEDIA")
+                    dirty = True
+                if dirty:
+                    self._save_economy_data(d_k)
+                msg_lbl.config(
+                    text=f"📖 MARTPEDIA {'aceptado! Mart-Pedia desbloqueada' if first_time else 'ya activo'} en Tienda Secreta {_update_codes_counter()}",
+                    fg="#ffd54f"
+                )
+                code_var.set("")
+                self.show_speech_bubble(
+                    "📖 ¡MARTPEDIA descifrado! Ahora puedes comprar Mart-Pedia en la 🛍️ Tienda Secreta.",
+                    duration_ms=3600
+                )
             else:
                 msg_lbl.config(text=f"❌ Código '{code}' sin respuesta en la frecuencia.", fg="#ff7b72")
                 return
@@ -16135,6 +16697,10 @@ del "%~f0"
                 self._reposition_dialog()
             if action_callback:
                 self.root.after(350, action_callback)
+            brain_act = getattr(self, "_pending_brain_action", None)
+            if brain_act:
+                self._pending_brain_action = None
+                self.root.after(260, lambda a=brain_act: self._execute_brain_action(a))
 
         self.root.after(0, update_ui)
 
