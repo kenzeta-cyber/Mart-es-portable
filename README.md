@@ -1,10 +1,14 @@
-# 🪐 Martes Mini (`v1.4.1`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.4.2`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
 ¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
+
+## ⚽ Novedades `v1.4.2` (Pelota Rebotadora en la Tienda Secreta)
+- **⚽ Pelota Rebotadora (Sin código)**: Nuevo juguete físico disponible directamente en la **Tienda Secreta (`🛍️ SECRETO`)** por `75 🪙`.
+- **Físicas e interacción**: Arrástrala y lánzala por el escritorio, dale clic izquierdo para patearla, cambia entre **5 colores**, activa/desactiva **🪐 Martes persigue** (Martes salta y la rebota al chocar), menú contextual oscuro retro al clic derecho y sinergia automática con **Baja Gravedad (`LOWGRAV`)**.
 
 ## 📖 Novedades `v1.4.1` (Mart-Pedia — Mini Enciclopedia en la Tienda Secreta)
 - **📖 Mart-Pedia (Mini Enciclopedia de Bolsillo)**: Nuevo artículo desbloqueable en la **Tienda Secreta (`🛍️ SECRETO`)** con **36 fichas curadas** de Martes (Espacio, Ciencia, Tech, Juegos, Animales y Curiosidades), filtros por categoría, buscador instantáneo y botón **🎲 Dato al azar**.

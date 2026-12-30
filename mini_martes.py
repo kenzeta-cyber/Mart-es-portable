@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.4.1"
+APP_VERSION = "1.4.2"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -1064,6 +1064,7 @@ class MiniMartesPet:
             has_bed = bool(sat_qm.get("cozybuddy_unlocked", False)) or bool(DEV_DEBUG)
             has_plane = inv.get("rc_plane", 0) > 0 or bool(DEV_DEBUG)
             has_martpedia = inv.get("martpedia", 0) > 0 or bool(DEV_DEBUG)
+            has_bouncy_ball = inv.get("bouncy_ball", 0) > 0 or bool(DEV_DEBUG)
 
             def add_btn(parent, text, cmd, bg=None, fg=None, enabled=True, pady=2):
                 b = tk.Button(
@@ -1151,6 +1152,8 @@ class MiniMartesPet:
                 games_items.append(("✈️ Avión de Escritorio (RC)", self.open_rc_plane_game, True))
             if has_martpedia:
                 games_items.append(("📖 Mart-Pedia (Mini Enciclopedia)", self.open_martpedia_window, True))
+            if has_bouncy_ball:
+                games_items.append(("⚽ Pelota Rebotadora", self.open_bouncy_ball_game, True))
             games_items.extend([
                 ("🧠 Simón Dice", self.open_simon_minigame, True),
                 ("👾 Aplasta el Bug", self.open_bug_squash_minigame, True),
@@ -9053,7 +9056,285 @@ class MiniMartesPet:
                 "use_label": "📖 Abrir Mart-Pedia",
                 "on_use": self.open_martpedia_window,
             },
+            {
+                "id": "bouncy_ball",
+                "name": "⚽ Pelota Rebotadora",
+                "price": 75,
+                "unlock_key": None,
+                "hint": "Sin código",
+                "desc": "Pelota física para tu escritorio: agárrala y lánzala, dale clic para patearla, cambia su color o haz que Martes la persiga y la rebote.",
+                "use_label": "⚽ Sacar Pelota",
+                "on_use": self.open_bouncy_ball_game,
+            },
         ]
+
+    def open_bouncy_ball_game(self):
+        """⚽ Pelota Rebotadora (v1.4.2): juguete físico de escritorio comprable sin código en la Tienda Secreta."""
+        if hasattr(self, "bouncy_ball_win") and self.bouncy_ball_win and self.bouncy_ball_win.winfo_exists():
+            try:
+                self.bouncy_ball_win.destroy()
+            except Exception:
+                pass
+
+        trans_col = self.trans_color if os.name == "nt" else "#101018"
+        bw = tk.Toplevel(self.root)
+        self.bouncy_ball_win = bw
+        bw.title("Pelota Rebotadora - Martes")
+        bw.attributes("-topmost", True)
+        bw.overrideredirect(True)
+        bw.config(bg=trans_col)
+        if os.name == "nt":
+            try:
+                bw.attributes("-transparentcolor", trans_col)
+            except Exception:
+                pass
+
+        sz = 52
+        cv = tk.Canvas(bw, width=sz, height=sz, bg=trans_col, highlightthickness=0, cursor="hand2")
+        cv.pack(fill=tk.BOTH, expand=True)
+
+        BALL_COLORS = [
+            ("#ff7b00", "#ffd54f", "#8a2f00"),  # Marte Naranja
+            ("#58d5ff", "#d0f4ff", "#1c5a7a"),  # Cian Neón
+            ("#58ff8a", "#d8ffe4", "#1b6b37"),  # Verde Retro
+            ("#ff5ca8", "#ffc2e0", "#7a1a49"),  # Rosa Arcade
+            ("#ffd54f", "#fff6cc", "#8c6b12"),  # Dorado
+        ]
+
+        st = {
+            "x": float(max(30, min(self.pos_x - 70, self.screen_w - sz - 30))),
+            "y": float(max(40, min(self.pos_y - 30, self.screen_h - sz - 100))),
+            "vx": random.choice([-6.5, 6.5]),
+            "vy": -8.5,
+            "angle": 0.0,
+            "dragging": False,
+            "drag_moved": False,
+            "last_mx": 0,
+            "last_my": 0,
+            "color_idx": 0,
+            "chase_martes": True,
+            "hit_cooldown": 0,
+        }
+
+        def draw_ball():
+            cv.delete("all")
+            c_main, c_hi, c_dark = BALL_COLORS[st["color_idx"] % len(BALL_COLORS)]
+            # Contorno pixel + esfera base
+            cv.create_oval(5, 5, sz - 5, sz - 5, fill=c_dark, outline="#080808", width=2)
+            cv.create_oval(7, 6, sz - 7, sz - 8, fill=c_main, outline="")
+            # Franja giratoria para sensación de rotación real
+            ang = math.radians(st["angle"])
+            cx, cy, r = sz / 2.0, sz / 2.0, 14.0
+            x1 = cx + math.cos(ang) * r
+            y1 = cy + math.sin(ang) * r
+            x2 = cx - math.cos(ang) * r
+            y2 = cy - math.sin(ang) * r
+            cv.create_line(x1, y1, x2, y2, fill=c_hi, width=4, capstyle=tk.ROUND)
+            # Brillo superior
+            cv.create_oval(13, 11, 22, 18, fill=c_hi, outline="")
+
+        def kick_ball():
+            st["vx"] = random.uniform(-11.0, 11.0)
+            if abs(st["vx"]) < 3.5:
+                st["vx"] = 6.5 if st["vx"] >= 0 else -6.5
+            st["vy"] = -random.uniform(11.0, 15.5)
+            try:
+                import winsound
+                winsound.Beep(660, 28)
+            except Exception:
+                pass
+
+        def next_color():
+            st["color_idx"] = (st["color_idx"] + 1) % len(BALL_COLORS)
+            draw_ball()
+
+        def toggle_chase():
+            st["chase_martes"] = not st["chase_martes"]
+            self.show_speech_bubble(
+                "⚽ ¡Voy tras la pelota!" if st["chase_martes"] else "⚽ La miro rebotar desde aquí.",
+                duration_ms=2000
+            )
+
+        def close_ball():
+            try:
+                bw.destroy()
+            except Exception:
+                pass
+            self.bouncy_ball_win = None
+
+        def on_press(e):
+            st["dragging"] = True
+            st["drag_moved"] = False
+            st["vx"] = 0.0
+            st["vy"] = 0.0
+            st["last_mx"] = e.x_root
+            st["last_my"] = e.y_root
+            bw._dx, bw._dy = e.x, e.y
+
+        def on_motion(e):
+            if not st["dragging"]:
+                return
+            dx = e.x_root - st["last_mx"]
+            dy = e.y_root - st["last_my"]
+            if abs(dx) > 2 or abs(dy) > 2:
+                st["drag_moved"] = True
+            st["vx"] = max(-22.0, min(22.0, dx * 0.95))
+            st["vy"] = max(-22.0, min(22.0, dy * 0.95))
+            st["last_mx"] = e.x_root
+            st["last_my"] = e.y_root
+            st["x"] = float(max(4, min(e.x_root - bw._dx, self.screen_w - sz - 4)))
+            st["y"] = float(max(4, min(e.y_root - bw._dy, self.screen_h - sz - 42)))
+            bw.geometry(f"{sz}x{sz}+{int(st['x'])}+{int(st['y'])}")
+
+        def on_release(e):
+            st["dragging"] = False
+            if not st["drag_moved"]:
+                kick_ball()
+
+        def close_ball_menu():
+            bm = getattr(bw, "_ball_menu", None)
+            if bm and bm.winfo_exists():
+                try:
+                    bm.destroy()
+                except Exception:
+                    pass
+            bw._ball_menu = None
+
+        def on_right_click(e):
+            close_ball_menu()
+            t_now = PALETTE_THEMES[self.current_palette]
+            bm = tk.Toplevel(self.root)
+            bw._ball_menu = bm
+            bm.overrideredirect(True)
+            bm.attributes("-topmost", True)
+            bm.config(bg=t_now["accent"])
+
+            inner = tk.Frame(bm, bg=t_now["bg"])
+            inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+            tk.Label(
+                inner, text="⚽ PELOTA REBOTADORA", font=("Consolas", 7, "bold"),
+                fg=t_now["accent"], bg=t_now["bg"], anchor="w"
+            ).pack(fill=tk.X, padx=8, pady=(5, 3))
+
+            def _add_opt(lbl, fn, fg_col=None):
+                b = tk.Button(
+                    inner, text=lbl, font=("Consolas", 8),
+                    bg=t_now["bg"], fg=fg_col or t_now["text"],
+                    activebackground=t_now["accent"], activeforeground="#000000",
+                    bd=0, relief="flat", highlightthickness=0, cursor="hand2",
+                    anchor="w", padx=10, pady=3,
+                    command=lambda: [close_ball_menu(), fn()]
+                )
+                b.pack(fill=tk.X)
+
+            _add_opt("🚀 Impulsar / Patear", kick_ball)
+            _add_opt(f"🪐 Martes persigue: {'ON' if st['chase_martes'] else 'OFF'}", toggle_chase)
+            _add_opt("🎨 Cambiar color", next_color)
+            tk.Frame(inner, bg=t_now["border"], height=1).pack(fill=tk.X, padx=6, pady=3)
+            _add_opt("✕ Guardar pelota", close_ball, fg_col="#ff7b72")
+
+            bm.update_idletasks()
+            mw = max(188, bm.winfo_reqwidth())
+            mh = bm.winfo_reqheight()
+            mx = max(6, min(e.x_root, self.screen_w - mw - 6))
+            my = max(6, min(e.y_root, self.screen_h - mh - 42))
+            bm.geometry(f"{mw}x{mh}+{mx}+{my}")
+            bm.bind("<Escape>", lambda ev: close_ball_menu())
+            bm.bind("<FocusOut>", lambda ev: bm.after(80, lambda: close_ball_menu() if (bm.winfo_exists() and bm.focus_get() is None) else None))
+            bm.focus_force()
+
+        cv.bind("<ButtonPress-1>", on_press)
+        cv.bind("<B1-Motion>", on_motion)
+        cv.bind("<ButtonRelease-1>", on_release)
+        cv.bind("<Button-3>", on_right_click)
+        bw.bind("<Escape>", lambda e: [close_ball_menu(), close_ball()])
+
+        bw._ball_state = st
+        bw._ball_kick = kick_ball
+        bw._ball_next_color = next_color
+        bw._ball_open_menu = on_right_click
+
+        draw_ball()
+        bw.geometry(f"{sz}x{sz}+{int(st['x'])}+{int(st['y'])}")
+
+        def tick_ball():
+            if not bw.winfo_exists():
+                return
+            if st["hit_cooldown"] > 0:
+                st["hit_cooldown"] -= 1
+            if not st["dragging"]:
+                grav = 0.16 if getattr(self, "low_grav_active", False) else 0.56
+                st["vy"] += grav
+                st["x"] += st["vx"]
+                st["y"] += st["vy"]
+                st["vx"] *= 0.992
+
+                max_x = float(self.screen_w - sz - 4)
+                max_y = float(self.screen_h - sz - 44)
+                bounced = False
+                if st["x"] <= 4.0:
+                    st["x"] = 4.0
+                    st["vx"] = abs(st["vx"]) * 0.84
+                    bounced = True
+                elif st["x"] >= max_x:
+                    st["x"] = max_x
+                    st["vx"] = -abs(st["vx"]) * 0.84
+                    bounced = True
+
+                if st["y"] <= 4.0:
+                    st["y"] = 4.0
+                    st["vy"] = abs(st["vy"]) * 0.82
+                    bounced = True
+                elif st["y"] >= max_y:
+                    st["y"] = max_y
+                    if abs(st["vy"]) > 1.8:
+                        st["vy"] = -abs(st["vy"]) * 0.80
+                        bounced = True
+                    else:
+                        st["vy"] = 0.0
+                        st["vx"] *= 0.94
+
+                if bounced and (abs(st["vx"]) > 4.0 or abs(st["vy"]) > 4.5):
+                    try:
+                        import winsound
+                        winsound.Beep(440, 18)
+                    except Exception:
+                        pass
+
+                st["angle"] = (st["angle"] + st["vx"] * 2.6) % 360.0
+                draw_ball()
+                bw.geometry(f"{sz}x{sz}+{int(st['x'])}+{int(st['y'])}")
+
+                # Colisión / interacción con Martes
+                mcx = self.pos_x + self.win_w / 2.0
+                mcy = self.pos_y + self.win_h / 2.0
+                bcx = st["x"] + sz / 2.0
+                bcy = st["y"] + sz / 2.0
+                dx_b = bcx - mcx
+                dy_b = bcy - mcy
+                dist_b = math.hypot(dx_b, dy_b)
+
+                if dist_b < 54 and st["hit_cooldown"] == 0 and not self.is_dragging:
+                    st["hit_cooldown"] = 18
+                    st["vy"] = -max(9.5, abs(st["vy"]) + 4.0)
+                    st["vx"] = (6.5 if dx_b >= 0 else -6.5) + random.uniform(-2.0, 2.0)
+                    if not self.is_sleeping:
+                        self.do_hop(height=-10.0)
+                elif st["chase_martes"] and not self.is_dragging and not self.is_sleeping and not self._in_minigame() and dist_b > 58:
+                    step = min(3.2, self.speed * 1.45)
+                    self.pos_x += (dx_b / dist_b) * step
+                    self.pos_y += (dy_b / dist_b) * step * 0.45
+                    self._clamp_to_screen()
+                    nd = "right" if dx_b >= 0 else "left"
+                    if nd != self.current_dir:
+                        self.current_dir = nd
+                        self._update_sprite_image()
+                    self._update_window_pos()
+
+            bw.after(28, tick_ball)
+
+        tick_ball()
 
     def open_martpedia_window(self):
         """📖 Mart-Pedia (v1.4.1): Mini enciclopedia de bolsillo desbloqueable en la Tienda Secreta (MARTPEDIA)."""
@@ -12713,6 +12994,65 @@ class MiniMartesPet:
         rw.bind("<Escape>", lambda e: rw.destroy())
         rw.focus_force()
 
+    def open_duckos_crossover_dev(self, open_browser=True):
+        """🦆 Puente privado Crossover Martes × DuckOS / QUACK-8 (Opción B, solo DEV_DEBUG / F12)."""
+        if not DEV_DEBUG:
+            return None
+        duckos_dir = os.path.join(BASE_DIR, "duckos")
+        launcher_py = os.path.join(duckos_dir, "launcher.py")
+        if not os.path.exists(launcher_py):
+            self.show_speech_bubble("🦆 No encontré duckos/launcher.py en el workspace.", duration_ms=2800)
+            return None
+        try:
+            import importlib.util
+            bridge = getattr(self, "_duckos_bridge", None)
+            if bridge is None:
+                spec = importlib.util.spec_from_file_location("duckos_launcher", launcher_py)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+
+                def _get_state():
+                    d = self._load_economy_data()
+                    sat = self._ensure_satellite_fleet(d)
+                    mem = self._load_memory()
+                    pal = self.current_palette
+                    return {
+                        "user_name": mem.get("user_name", ""),
+                        "palette_id": pal,
+                        "theme": dict(PALETTE_THEMES.get(pal, PALETTE_THEMES["marte"])),
+                        "mart_coins": d.get("mart_coins", 0),
+                        "app_version": APP_VERSION,
+                        "duckos99_unlocked": "DUCKOS99" in sat.get("radio_codes_found", []),
+                    }
+
+                def _add_coins(amount, reason="QUACK-8"):
+                    d = self._load_economy_data()
+                    d["mart_coins"] = d.get("mart_coins", 0) + int(amount)
+                    self._inc_stat("coins_earned", int(amount), d)
+                    self._save_economy_data(d)
+                    self.do_hop(height=-10.0)
+                    self.show_speech_bubble(f"🦆 +{int(amount)} 🪙 desde DuckOS ({reason})!", duration_ms=2800)
+
+                def _notify(msg):
+                    self.do_hop(height=-8.0)
+                    self.show_speech_bubble(str(msg), duration_ms=3400)
+
+                bridge = mod.DuckOSBridge(
+                    duckos_dir=duckos_dir,
+                    data_dir=os.path.join(EXE_DIR, "duckos_data"),
+                    host_api={"get_state": _get_state, "add_coins": _add_coins, "notify": _notify},
+                    parent_root=self.root,
+                )
+                self._duckos_bridge = bridge
+
+            url = bridge.open_window(page="embed.html", open_browser=open_browser)
+            if open_browser:
+                self.show_speech_bubble("🦆 Puente DuckOS / QUACK-8 abierto (DEV).", duration_ms=2600)
+            return url
+        except Exception as ex:
+            self.show_speech_bubble(f"🦆 Error abriendo puente DuckOS: {ex}", duration_ms=3200)
+            return None
+
     def open_dev_debug_menu(self):
         """Menú de debug (F12) exclusivo para versiones en desarrollo (DEV_DEBUG = True)."""
         if not DEV_DEBUG:
@@ -12866,6 +13206,11 @@ class MiniMartesPet:
         tk.Button(r_v14_a, text="✈️ Avión RC (v1.4)", font=("Consolas", 7, "bold"), bg=theme["bg"], fg="#58d5ff",
                   bd=1, relief="solid", cursor="hand2", pady=2,
                   command=lambda: self.open_rc_plane_game()).pack(side=tk.LEFT, expand=True, fill=tk.X, padx=1)
+        r_v14_b = tk.Frame(sec2c, bg=theme["input_bg"])
+        r_v14_b.pack(fill=tk.X, padx=6, pady=(0, 3))
+        tk.Button(r_v14_b, text="🦆 Abrir Mini Consola DuckOS (Crossover DEV)", font=("Consolas", 7, "bold"),
+                  bg="#10291e", fg="#58ff8a", bd=1, relief="solid", cursor="hand2", pady=3,
+                  command=lambda: self.open_duckos_crossover_dev()).pack(fill=tk.X, padx=1)
 
         leak_lbl = tk.Label(
             sec2c, text=f"👀 SIMULAR LEAK: v{self._get_effective_version()}",
@@ -13865,7 +14210,7 @@ class MiniMartesPet:
                 for item in self._get_secret_store_catalog():
                     iid = item["id"]
                     unlock_key = item["unlock_key"]
-                    is_unlocked = bool(sat_ss.get(unlock_key, False))
+                    is_unlocked = True if not unlock_key else bool(sat_ss.get(unlock_key, False))
                     is_owned = inv.get(iid, 0) >= 1
                     price = item["price"]
 
