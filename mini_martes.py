@@ -16246,9 +16246,10 @@ class MiniMartesPet:
                         _shutil.rmtree(staging_dir, ignore_errors=True)
                     os.makedirs(staging_dir, exist_ok=True)
                     with zipfile.ZipFile(temp_part, "r") as zf:
-                        names = zf.namelist()
-                        if not any(n.lower().endswith("martes.exe") for n in names):
-                            raise Exception("El ZIP descargado no contiene Martes.exe.")
+                        names = [n.lower() for n in zf.namelist()]
+                        has_entry = any(n.endswith("martes.exe") for n in names) or any(n.endswith("mini_martes.py") for n in names)
+                        if not has_entry:
+                            raise Exception("El ZIP descargado no contiene Martes.")
                         zf.extractall(staging_dir)
                     try: os.remove(temp_part)
                     except Exception: pass
@@ -16305,9 +16306,8 @@ class MiniMartesPet:
         threading.Thread(target=worker, daemon=True).start()
 
     def _apply_zip_update_and_restart(self, staging_dir):
-        """Aplica actualización desde paquete portable ZIP (--onedir) conservando partidas/JSON del usuario."""
+        """Aplica actualización desde paquete portable ZIP conservando partidas/JSON del usuario."""
         target_dir = EXE_DIR
-        target_exe = os.path.join(target_dir, "Martes.exe")
         updater_bat = os.path.join(EXE_DIR, "updater.bat")
 
         bat_script = (
@@ -16318,8 +16318,10 @@ class MiniMartesPet:
             "ping -n 3 127.0.0.1 >nul\r\n"
             "robocopy \"%STAGE%\" \"%DST%\" /E /IS /IT /R:15 /W:1 >nul 2>&1\r\n"
             "rmdir /s /q \"%STAGE%\" >nul 2>&1\r\n"
-            "if exist \"" + target_exe + "\" (\r\n"
-            "    start \"\" /D \"%DST%\" \"" + target_exe + "\"\r\n"
+            "if exist \"%DST%\\python\\pythonw.exe\" (\r\n"
+            "    start \"\" /D \"%DST%\" \"%DST%\\python\\pythonw.exe\" \"%DST%\\mini_martes.py\"\r\n"
+            ") else if exist \"%DST%\\Martes.exe\" (\r\n"
+            "    start \"\" /D \"%DST%\" \"%DST%\\Martes.exe\"\r\n"
             ")\r\n"
             "del \"%~f0\" >nul 2>&1\r\n"
         )

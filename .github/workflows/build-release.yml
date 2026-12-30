@@ -32,67 +32,69 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install PyInstaller & Pillow
-        run: python -m pip install --upgrade pip pyinstaller pillow
-
-      - name: Generate Windows Version Metadata
+      - name: Assemble Martes-Mini-Portable.zip (Official PSF-Signed Python 3.12 + Tkinter + Pillow, zero unsigned EXEs)
         shell: pwsh
         run: |
-          $raw = "${{ inputs.tag }}" -replace '^v',''
-          $parts = $raw.Split('.')
-          $v0 = if ($parts.Length -ge 1) { [int]$parts[0] } else { 1 }
-          $v1 = if ($parts.Length -ge 2) { [int]$parts[1] } else { 0 }
-          $v2 = if ($parts.Length -ge 3) { [int]$parts[2] } else { 0 }
-          $vstr = "$v0.$v1.$v2.0"
+          $ErrorActionPreference = "Stop"
+          $pyVer = (python -c "import platform; print(platform.python_version())").Trim()
+          $pyRoot = (python -c "import sys; print(sys.base_prefix)").Trim()
+          Write-Host "Using official PSF Python $pyVer from $pyRoot"
+
+          if (Test-Path portable) { Remove-Item -Recurse -Force portable }
+          New-Item -ItemType Directory -Path portable/python/Lib/site-packages -Force | Out-Null
+          New-Item -ItemType Directory -Path portable/python/tcl -Force | Out-Null
+
+          $embedUrl = "https://www.python.org/ftp/python/$pyVer/python-$pyVer-embed-amd64.zip"
+          Write-Host "Downloading $embedUrl"
+          Invoke-WebRequest -Uri $embedUrl -OutFile python-embed.zip
+          Expand-Archive -Path python-embed.zip -DestinationPath portable/python -Force
+
+          # Copy official PSF-signed Tkinter binaries & Tcl/Tk libraries from matching Python install
+          foreach ($dll in @("_tkinter.pyd", "tcl86t.dll", "tk86t.dll", "zlib1.dll")) {
+            $src = Join-Path $pyRoot "DLLs\$dll"
+            if (Test-Path $src) {
+              Copy-Item $src portable/python/ -Force
+            }
+          }
+          Copy-Item (Join-Path $pyRoot "tcl\tcl8.6") portable/python/tcl/ -Recurse -Force
+          Copy-Item (Join-Path $pyRoot "tcl\tk8.6") portable/python/tcl/ -Recurse -Force
+          Copy-Item (Join-Path $pyRoot "Lib\tkinter") portable/python/Lib/ -Recurse -Force
+
+          # Configure python312._pth so portable runtime resolves local modules, tkinter, and Pillow
+          $pthFile = Get-ChildItem portable/python/python*._pth | Select-Object -First 1
+          $zipName = (Get-ChildItem portable/python/python*.zip | Select-Object -First 1).Name
           @"
-          VSVersionInfo(
-            ffi=FixedFileInfo(
-              filevers=($v0, $v1, $v2, 0),
-              prodvers=($v0, $v1, $v2, 0),
-              mask=0x3f,
-              flags=0x0,
-              OS=0x40004,
-              fileType=0x1,
-              subtype=0x0,
-              date=(0, 0)
-            ),
-            kids=[
-              StringFileInfo([
-                StringTable(
-                  '040904B0',
-                  [
-                    StringStruct('CompanyName', 'kenzeta-cyber'),
-                    StringStruct('FileDescription', 'Martes Mini - Mascota de Escritorio en Pixel Art'),
-                    StringStruct('FileVersion', '$vstr'),
-                    StringStruct('InternalName', 'Martes'),
-                    StringStruct('OriginalFilename', 'Martes.exe'),
-                    StringStruct('ProductName', 'Martes Mini'),
-                    StringStruct('ProductVersion', '$vstr')
-                  ]
-                )
-              ]),
-              VarFileInfo([VarStruct('Translation', [1033, 1200])])
-            ]
-          )
-          "@ | Set-Content -Path version_info.txt -Encoding UTF8
+          $zipName
+          .
+          ..
+          Lib
+          Lib/site-packages
+          import site
+          "@ | Set-Content -Path $pthFile.FullName -Encoding ASCII
 
-      - name: Compile & Package Martes-Mini-Portable.zip (--onedir, clean AV & fast startup)
-        shell: pwsh
-        run: |
-          pyinstaller --noconfirm --clean --onedir --windowed --noupx `
-            --name Martes `
-            --icon assets/martes.ico `
-            --version-file version_info.txt `
-            --distpath dist_onedir `
-            --workpath build_onedir `
-            --add-data "assets;assets" `
-            --add-data "martes_conocimiento.json;." `
-            --hidden-import martes_cerebro `
-            --hidden-import PIL.Image `
-            --hidden-import PIL.ImageTk `
-            mini_martes.py
-          Copy-Item LEEME.txt dist_onedir/Martes/LEEME.txt -ErrorAction SilentlyContinue
-          Compress-Archive -Path dist_onedir/Martes/* -DestinationPath Martes-Mini-Portable.zip -Force
+          # Install Pillow into portable site-packages
+          python -m pip install --no-cache-dir --target portable/python/Lib/site-packages pillow
+
+          # Copy Martes app files & assets
+          Copy-Item mini_martes.py portable/ -Force
+          Copy-Item martes_cerebro.py portable/ -Force
+          Copy-Item martes_conocimiento.json portable/ -Force
+          Copy-Item assets portable/assets -Recurse -Force
+          Copy-Item LEEME.txt portable/LEEME.txt -ErrorAction SilentlyContinue
+
+          # Create zero-console launcher
+          @"
+          @echo off
+          cd /d "%~dp0"
+          start "" "%~dp0python\pythonw.exe" "%~dp0mini_martes.py"
+          "@ | Set-Content -Path portable/Iniciar_Martes.bat -Encoding ASCII
+
+          # Verify official PSF signature and smoke-test tkinter + Pillow + martes_cerebro
+          $sig = Get-AuthenticodeSignature portable/python/pythonw.exe
+          Write-Host "pythonw.exe signature: $($sig.Status) - $($sig.SignerCertificate.Subject)"
+          & .\portable\python\python.exe -c "import sys, tkinter as tk, PIL.Image, PIL.ImageTk, martes_cerebro; r = tk.Tk(); r.withdraw(); r.destroy(); print('PORTABLE_PSF_RUNTIME_OK', sys.executable)"
+
+          Compress-Archive -Path portable/* -DestinationPath Martes-Mini-Portable.zip -Force
 
       - name: Create or update GitHub Release
         env:

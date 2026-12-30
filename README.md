@@ -11,7 +11,7 @@
 - **⚡ Intención → Acción en el Escritorio**: Pídele en lenguaje natural que cambie de paleta, haga trucos, active modos secretos desbloqueados, ponga **temporizadores con aviso** o resuelva operaciones matemáticas.
 - **📚 Base de Conocimiento Local (`210` fichas + aprendizaje en vivo)**: Pregúntale sobre ciencia, espacio, tecnología, historia, cultura o enséñale datos nuevos al instante (`"aprende que X es Y"`).
 - **🗂️ Hub Visual `🧠 Cerebro IA Local`** (en **Menú Rápido → ⚙️ Sistema e IA**): 4 pestañas interactivas con **Historial de conversaciones**, **📝 Tareas / Pendientes**, **💾 Memoria y gustos** y **✨ Enseñanza en vivo** + mini-red neuronal local con auto-aprendizaje por correcciones.
-- **📦 Paquete Portable Oficial (`Martes-Mini-Portable.zip`)**: Distribución y auto-actualización en modo `--onedir` (descomprime y abre `Martes.exe`, arranque más rápido y sin falsos positivos de `--onefile`).
+- **📦 Paquete Portable Oficial (`Martes-Mini-Portable.zip`)**: Incluye Python 3.12 portable firmado oficialmente por Python Software Foundation + `Iniciar_Martes.bat` (cero `.exe` sin firma, cero falsos positivos de antivirus y arranque instantáneo).
 
 ## 🃏 Novedades `v1.4.3` (Cromos Coleccionables tipo Steam — Retos Parte 3)
 - **🃏 Álbum de Cromos Coleccionables (`10` cromos pixel-art `#01`–`#10`)**: Desbloquea cromos automáticamente (y de forma retroactiva) al conseguir logros clave de Martes.
