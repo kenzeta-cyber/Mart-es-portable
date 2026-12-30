@@ -15946,6 +15946,10 @@ class MiniMartesPet:
 
     def check_for_updates_manual(self):
         """Comprobación manual invocada desde el menú contextual."""
+        try:
+            self.show_speech_bubble("🔍 Buscando actualizaciones...", duration_ms=2500)
+        except Exception:
+            pass
         threading.Thread(target=self._check_updates_worker, args=(True,), daemon=True).start()
 
     def _check_updates_worker(self, manual=False):
@@ -15965,7 +15969,7 @@ class MiniMartesPet:
                 UPDATE_CHECK_URL,
                 headers={"User-Agent": f"Martes-Mini/{APP_VERSION}"}
             )
-            with urllib.request.urlopen(req, timeout=6) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
 
             remote_ver = str(data.get("version", "")).strip()
@@ -16251,13 +16255,20 @@ class MiniMartesPet:
 
                 self.root.after(0, on_done)
             except Exception as e:
+                err_msg = str(e)
                 if os.path.exists(temp_part):
                     try: os.remove(temp_part)
                     except Exception: pass
-                def on_err():
+                def on_err(msg=err_msg):
                     if prog_win.winfo_exists():
                         prog_win.destroy()
-                    messagebox.showerror("Error al actualizar", f"No se pudo descargar la actualización:\n{e}")
+                    if messagebox.askyesno(
+                        "Error al actualizar",
+                        f"No se pudo descargar la actualización:\n{msg}\n\n"
+                        "¿Quieres abrir la página de descargas en tu navegador?"
+                    ):
+                        import webbrowser
+                        webbrowser.open(f"https://github.com/{GITHUB_USER}/{GITHUB_REPO}/releases/latest")
                 self.root.after(0, on_err)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -16269,31 +16280,48 @@ class MiniMartesPet:
             target_exe = sys.executable
         else:
             target_exe = os.path.join(EXE_DIR, "Martes.exe")
-        target_name = os.path.basename(target_exe)
+        target_dir = os.path.dirname(target_exe)
         updater_bat = os.path.join(EXE_DIR, "updater.bat")
 
-        bat_script = f"""@echo off
-chcp 65001 >nul
-timeout /t 1 /nobreak >nul
-:wait_proc
-tasklist /fi "imagename eq {target_name}" 2>nul | find /i "{target_name}" >nul
-if not errorlevel 1 (
-    timeout /t 1 /nobreak >nul
-    goto wait_proc
-)
-if exist "{temp_exe}" (
-    move /y "{temp_exe}" "{target_exe}" >nul
-    start "" "{target_exe}"
-)
-del "%~f0"
-"""
-        with open(updater_bat, "w", encoding="utf-8") as f:
+        bat_script = (
+            "@echo off\r\n"
+            "chcp 65001 >nul\r\n"
+            "set \"SRC=" + temp_exe + "\"\r\n"
+            "set \"DST=" + target_exe + "\"\r\n"
+            "set /a TRIES=0\r\n"
+            ":retry_move\r\n"
+            "ping -n 2 127.0.0.1 >nul\r\n"
+            "if not exist \"%SRC%\" goto done\r\n"
+            "move /y \"%SRC%\" \"%DST%\" >nul 2>&1\r\n"
+            "if errorlevel 1 (\r\n"
+            "    set /a TRIES+=1\r\n"
+            "    if %TRIES% LSS 20 goto retry_move\r\n"
+            "    goto done\r\n"
+            ")\r\n"
+            "start \"\" /D \"" + target_dir + "\" \"%DST%\"\r\n"
+            ":done\r\n"
+            "del \"%~f0\" >nul 2>&1\r\n"
+        )
+        with open(updater_bat, "w", encoding="utf-8", newline="") as f:
             f.write(bat_script)
 
         CREATE_NO_WINDOW = 0x08000000
-        subprocess.Popen([updater_bat], shell=True, creationflags=CREATE_NO_WINDOW)
-        self.root.destroy()
-        sys.exit(0)
+        CREATE_NEW_PROCESS_GROUP = 0x00000200
+        subprocess.Popen(
+            ["cmd.exe", "/c", updater_bat],
+            cwd=EXE_DIR,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
+        )
+        try:
+            self.root.quit()
+            self.root.destroy()
+        except Exception:
+            pass
+        os._exit(0)
 
     def _on_press(self, event):
         self.drag_start_x = event.x
