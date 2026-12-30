@@ -52,11 +52,157 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.5.1"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
 UPDATE_CHECK_URL = f"https://raw.githubusercontent.com/{GITHUB_USER}/{GITHUB_REPO}/main/version.json"
+
+# ----------------------------------------------------
+# CARPETA FIJA DE GUARDADO (%APPDATA%\MartesMini) Y AUTO-RECUPERACIÓN
+# ----------------------------------------------------
+_SAVE_FILES_TO_MIGRATE = (
+    "martes_registro_flores.json",
+    "martes_config.json",
+    "config.json",
+    "martes_memory.json",
+    "martes_peluches.json",
+    "martes_cerebro_mem.json",
+    "martes_conversaciones.json",
+    "martes_cerebro_model.json",
+)
+
+def _score_save_file(path):
+    """Calcula un puntaje de progreso para distinguir una partida real de una recién creada."""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        if not isinstance(d, dict):
+            return 0
+        sat = d.get("satellite_data", {})
+        stats = d.get("stats", {})
+        return (
+            int(d.get("mart_coins", 0))
+            + len(d.get("harvested_flowers", [])) * 20
+            + len(d.get("unlocked_achievements", [])) * 100
+            + len(d.get("trading_cards", [])) * 100
+            + len(d.get("inventory", {})) * 30
+            + (sum(1 for _, v in sat.items() if v) * 25 if isinstance(sat, dict) else 0)
+            + (int(stats.get("total_clicks", 0)) + int(stats.get("total_coins_earned", 0)) if isinstance(stats, dict) else 0)
+        )
+    except Exception:
+        return 0
+
+def _auto_recover_previous_saves(data_dir, exe_dir, extra_roots=None):
+    """Busca automáticamente una partida anterior de Martes y la copia a data_dir sin perder datos."""
+    import shutil as _shutil
+    os.makedirs(data_dir, exist_ok=True)
+    target_save = os.path.join(data_dir, "martes_registro_flores.json")
+    current_score = _score_save_file(target_save) if os.path.exists(target_save) else -1
+    # Si ya existe una partida real con progreso en DATA_DIR, no sobrescribir nunca
+    if current_score > 0:
+        return None
+
+    data_real = os.path.realpath(data_dir)
+    candidates = []
+    seen_dirs = set()
+
+    def _add_dir(dpath):
+        if not dpath or not os.path.isdir(dpath):
+            return
+        try:
+            rp = os.path.realpath(dpath)
+        except Exception:
+            return
+        if rp == data_real or rp in seen_dirs:
+            return
+        seen_dirs.add(rp)
+        sf = os.path.join(dpath, "martes_registro_flores.json")
+        if os.path.isfile(sf):
+            sc = _score_save_file(sf)
+            try:
+                mt = os.path.getmtime(sf)
+            except Exception:
+                mt = 0.0
+            candidates.append((sc, mt, dpath))
+
+    # 1) Carpeta actual y su padre / hermanos (ej. Downloads/Martes-Mini-Portable*)
+    _add_dir(exe_dir)
+    parent_exe = os.path.dirname(exe_dir)
+    search_roots = [parent_exe]
+    if extra_roots is not None:
+        search_roots.extend(extra_roots)
+    else:
+        home = os.path.expanduser("~")
+        for sub in ("Downloads", "Descargas", "Desktop", "Escritorio", "Documents", "Documentos"):
+            search_roots.append(os.path.join(home, sub))
+
+    for root in search_roots:
+        if not root or not os.path.isdir(root):
+            continue
+        _add_dir(root)
+        try:
+            with os.scandir(root) as it:
+                for entry in it:
+                    if not entry.is_dir(follow_symlinks=False):
+                        continue
+                    _add_dir(entry.path)
+                    # Un nivel extra solo en carpetas cuyo nombre mencione Martes
+                    if "martes" in entry.name.lower() or "mart-es" in entry.name.lower():
+                        try:
+                            with os.scandir(entry.path) as sub_it:
+                                for sub_e in sub_it:
+                                    if sub_e.is_dir(follow_symlinks=False):
+                                        _add_dir(sub_e.path)
+                        except Exception:
+                            pass
+        except Exception:
+            pass
+
+    if not candidates:
+        return None
+    candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    best_score, _, best_dir = candidates[0]
+    if best_score <= max(0, current_score):
+        return None
+
+    for fname in _SAVE_FILES_TO_MIGRATE:
+        src = os.path.join(best_dir, fname)
+        dst = os.path.join(data_dir, fname)
+        if os.path.isfile(src):
+            try:
+                _shutil.copy2(src, dst)
+            except Exception:
+                pass
+
+    # Copiar carpeta peluches/ si existe en la carpeta recuperada
+    src_plush = os.path.join(best_dir, "peluches")
+    dst_plush = os.path.join(data_dir, "peluches")
+    if os.path.isdir(src_plush):
+        try:
+            os.makedirs(dst_plush, exist_ok=True)
+            for fn in os.listdir(src_plush):
+                sp = os.path.join(src_plush, fn)
+                dp = os.path.join(dst_plush, fn)
+                if os.path.isfile(sp) and not os.path.exists(dp):
+                    _shutil.copy2(sp, dp)
+        except Exception:
+            pass
+    return best_dir
+
+if DEV_DEBUG:
+    DATA_DIR = EXE_DIR
+    RECOVERED_SAVE_FROM = None
+else:
+    if os.name == 'nt':
+        DATA_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "MartesMini")
+    else:
+        DATA_DIR = os.path.join(os.path.expanduser("~"), ".martes_mini")
+    try:
+        RECOVERED_SAVE_FROM = _auto_recover_previous_saves(DATA_DIR, EXE_DIR)
+    except Exception:
+        DATA_DIR = EXE_DIR
+        RECOVERED_SAVE_FROM = None
 
 # ----------------------------------------------------
 # OBTENER POSICIÓN GLOBAL DEL RATÓN EN WINDOWS
@@ -203,6 +349,8 @@ class MiniMartesPet:
 
         # Verificación silenciosa de actualizaciones en segundo plano tras 3s
         self.root.after(3000, self.check_for_updates_silent)
+        if RECOVERED_SAVE_FROM:
+            self.root.after(1400, lambda: self.show_speech_bubble("✨ ¡Recuperé tu partida anterior automáticamente!", duration_ms=4500))
 
         # Estado del personaje
         self.current_dir = "center"
@@ -2033,7 +2181,7 @@ class MiniMartesPet:
     # SISTEMA DE CONFIGURACIÓN Y AJUSTES DE USUARIO
     # ----------------------------------------------------
     def _get_settings_path(self):
-        return os.path.join(EXE_DIR, "martes_config.json")
+        return os.path.join(DATA_DIR, "martes_config.json")
 
     def _load_settings(self):
         p = self._get_settings_path()
@@ -2219,7 +2367,7 @@ class MiniMartesPet:
         self._apply_desktop_pin_mode(dw)
 
     def _get_memory_path(self):
-        return os.path.join(EXE_DIR, "martes_memory.json")
+        return os.path.join(DATA_DIR, "martes_memory.json")
 
     def _load_memory(self):
         p = self._get_memory_path()
@@ -2383,19 +2531,20 @@ class MiniMartesPet:
         if cerebro is None:
             import shutil as _shutil
             import martes_cerebro as _mc
-            kn_exe = os.path.join(EXE_DIR, "martes_conocimiento.json")
+            kn_data = os.path.join(DATA_DIR, "martes_conocimiento.json")
             kn_base = os.path.join(BASE_DIR, "martes_conocimiento.json")
-            if not os.path.exists(kn_exe) and os.path.exists(kn_base):
+            if not os.path.exists(kn_data) and os.path.exists(kn_base):
                 try:
-                    _shutil.copy2(kn_base, kn_exe)
+                    os.makedirs(DATA_DIR, exist_ok=True)
+                    _shutil.copy2(kn_base, kn_data)
                 except Exception:
-                    kn_exe = kn_base
+                    kn_data = kn_base
             cerebro = _mc.CerebroMartes(
                 user_name=uname,
-                mem_path=os.path.join(EXE_DIR, "martes_cerebro_mem.json"),
-                conv_path=os.path.join(EXE_DIR, "martes_conversaciones.json"),
-                model_path=os.path.join(EXE_DIR, "martes_cerebro_model.json"),
-                knowledge_path=kn_exe,
+                mem_path=os.path.join(DATA_DIR, "martes_cerebro_mem.json"),
+                conv_path=os.path.join(DATA_DIR, "martes_conversaciones.json"),
+                model_path=os.path.join(DATA_DIR, "martes_cerebro_model.json"),
+                knowledge_path=kn_data,
             )
             self._cerebro_martes = cerebro
         elif uname and cerebro.user_name != uname:
@@ -2795,7 +2944,7 @@ class MiniMartesPet:
         ])
 
     def _get_economy_path(self):
-        return os.path.join(EXE_DIR, "martes_registro_flores.json")
+        return os.path.join(DATA_DIR, "martes_registro_flores.json")
 
     def _load_economy_data(self):
         p = self._get_economy_path()
@@ -10450,7 +10599,7 @@ class MiniMartesPet:
     # MODO PELUCHE ACOMPAÑANTE + CAMITA INDEPENDIENTE + REGISTRO LOCAL (v1.3.5)
     # ----------------------------------------------------
     def _get_plush_dir(self):
-        p_dir = os.path.join(EXE_DIR, "peluches")
+        p_dir = os.path.join(DATA_DIR, "peluches")
         try:
             os.makedirs(p_dir, exist_ok=True)
         except Exception:
@@ -10458,7 +10607,7 @@ class MiniMartesPet:
         return p_dir
 
     def _get_plush_registry_path(self):
-        return os.path.join(EXE_DIR, "martes_peluches.json")
+        return os.path.join(DATA_DIR, "martes_peluches.json")
 
     def _load_plush_registry(self):
         defaults = {
@@ -13373,7 +13522,7 @@ class MiniMartesPet:
 
                 bridge = mod.DuckOSBridge(
                     duckos_dir=duckos_dir,
-                    data_dir=os.path.join(EXE_DIR, "duckos_data"),
+                    data_dir=os.path.join(DATA_DIR, "duckos_data"),
                     host_api={"get_state": _get_state, "add_coins": _add_coins, "notify": _notify},
                     parent_root=self.root,
                 )
@@ -15786,7 +15935,7 @@ class MiniMartesPet:
     # GESTIÓN DEL CEREBRO ONLINE (CONEXIÓN REMOTA)
     # ----------------------------------------------------
     def _get_config_path(self):
-        return os.path.join(EXE_DIR, "config.json")
+        return os.path.join(DATA_DIR, "config.json")
 
     def _load_cached_brain_url(self):
         try:
@@ -16316,7 +16465,7 @@ class MiniMartesPet:
             "set \"STAGE=" + staging_dir + "\"\r\n"
             "set \"DST=" + target_dir + "\"\r\n"
             "ping -n 3 127.0.0.1 >nul\r\n"
-            "robocopy \"%STAGE%\" \"%DST%\" /E /IS /IT /R:15 /W:1 >nul 2>&1\r\n"
+            "robocopy \"%STAGE%\" \"%DST%\" /E /IS /IT /XF martes_conocimiento.json /R:15 /W:1 >nul 2>&1\r\n"
             "rmdir /s /q \"%STAGE%\" >nul 2>&1\r\n"
             "if exist \"%DST%\\python\\pythonw.exe\" (\r\n"
             "    start \"\" /D \"%DST%\" \"%DST%\\python\\pythonw.exe\" \"%DST%\\mini_martes.py\"\r\n"

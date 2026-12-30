@@ -1,10 +1,15 @@
-# 🪐 Martes Mini (`v1.5.0`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.5.1`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
 ¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
+
+## 💾 Novedades `v1.5.1` (Guardado Fijo en `%APPDATA%\MartesMini` + Auto-Recuperación)
+- **💾 Carpeta fija de guardado (`%APPDATA%\MartesMini`)**: Tus monedas, logros, cromos, peluches y memoria del Cerebro IA ahora se guardan en una ubicación persistente, sin importar en qué carpeta descomprimas nuevas versiones.
+- **✨ Auto-recuperación de partida anterior**: Al abrir `v1.5.1` por primera vez, busca automáticamente tu partida más completa en Descargas, Escritorio, Documentos o carpetas `Martes*` y la restaura sin mover archivos a mano.
+- **🛡️ Protección de conocimiento aprendido**: El actualizador por ZIP protege tus datos aprendidos en `martes_conocimiento.json`.
 
 ## 🧠 Novedades `v1.5.0` (Cerebro IA Propio 100% Local Integrado)
 - **🧠 Cerebro IA Propio en Español (`martes_cerebro.py`, 100% local y ligero)**: Conversa con Martes con personalidad juguetona y elegante, sin servidores pesados ni conexión obligatoria.
