@@ -1,6 +1,6 @@
 {
-    "version": "1.5.0",
-    "notes": "🧠 ¡Gran actualización v1.5.0! Martes integra su propio Cerebro IA 100% local en español (martes_cerebro.py + 210 fichas de conocimiento + aprendizaje en vivo, memoria, tareas, temporizadores y acciones en el escritorio) y el nuevo Hub visual 🧠 Cerebro IA Local en Menú Rápido → ⚙️ Sistema e IA. Ahora se distribuye y auto-actualiza usando el paquete portable Martes-Mini-Portable.zip (--onedir, sin falsos positivos de antivirus).",
-    "download_url": "https://github.com/kenzeta-cyber/Mart-es-portable/releases/download/v1.5.0/Martes-Mini-Portable.zip",
+    "version": "1.5.1",
+    "notes": "💾 ¡Parche v1.5.1! Ahora todas tus partidas, peluches y memoria del Cerebro IA se guardan automáticamente en %APPDATA%\\MartesMini para que nunca pierdas progreso al bajar nuevas versiones. Al abrir v1.5.1 por primera vez, Martes busca automáticamente tu partida anterior más completa en Descargas, Escritorio o Documentos y la restaura sola.",
+    "download_url": "https://github.com/kenzeta-cyber/Mart-es-portable/releases/download/v1.5.1/Martes-Mini-Portable.zip",
     "online_brain_url": ""
 }
