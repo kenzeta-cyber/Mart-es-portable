@@ -1,6 +1,6 @@
 {
-    "version": "1.4.2",
-    "notes": "⚽ ¡Actualización v1.4.2! Nuevo juguete físico en la Tienda Secreta (sin código, 75 🪙): Pelota Rebotadora arrastrable y lanzable por el escritorio, patada al clic, 5 colores, menú oscuro retro, sinergia con Baja Gravedad (LOWGRAV) y persecución/rebote interactivo con Martes.",
-    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.4.2/Martes.exe",
+    "version": "1.4.3",
+    "notes": "🃏 ¡Actualización v1.4.3! Nuevo Álbum de Cromos Coleccionables tipo Steam (10 cromos pixel-art con rarezas Común/Raro/Épico/Legendario/Holográfico ✨, vista ampliada con brillo animado e insignias Bronce +80 🪙 y Holográfica Maestra +200 🪙). Además, build Windows mejorado con --noupx, metadatos de versión y Martes-Mini-Portable.zip en modo --onedir.",
+    "download_url": "https://github.com/kenzeta-cyber/mart-es-portable/releases/download/v1.4.3/Martes.exe",
     "online_brain_url": ""
 }
