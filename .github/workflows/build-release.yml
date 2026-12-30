@@ -87,7 +87,9 @@ jobs:
             --assume-yes-for-downloads `
             --windows-console-mode=disable `
             --enable-plugin=tk-inter `
+            --include-module=martes_cerebro `
             --include-data-dir=assets=assets `
+            --include-data-file=martes_conocimiento.json=martes_conocimiento.json `
             --windows-icon-from-ico=assets/martes.ico `
             --company-name="kenzeta-cyber" `
             --product-name="Martes Mini" `
@@ -108,6 +110,8 @@ jobs:
             --distpath dist_onedir `
             --workpath build_onedir `
             --add-data "assets;assets" `
+            --add-data "martes_conocimiento.json;." `
+            --hidden-import martes_cerebro `
             --hidden-import PIL.Image `
             --hidden-import PIL.ImageTk `
             mini_martes.py
@@ -121,11 +125,11 @@ jobs:
           $pre = if ("${{ inputs.prerelease }}" -eq "true") { "--prerelease" } else { "" }
           gh release view "${{ inputs.tag }}" 2>$null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py --clobber
+            gh release upload "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py martes_cerebro.py martes_conocimiento.json --clobber
           } else {
             if ($pre -ne "") {
-              gh release create "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py --title "${{ inputs.title }}" --notes "${{ inputs.notes }}" --prerelease
+              gh release create "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py martes_cerebro.py martes_conocimiento.json --title "${{ inputs.title }}" --notes "${{ inputs.notes }}" --prerelease
             } else {
-              gh release create "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py --title "${{ inputs.title }}" --notes "${{ inputs.notes }}"
+              gh release create "${{ inputs.tag }}" dist/Martes.exe Martes-Mini-Portable.zip mini_martes.py martes_cerebro.py martes_conocimiento.json --title "${{ inputs.title }}" --notes "${{ inputs.notes }}"
             }
           }

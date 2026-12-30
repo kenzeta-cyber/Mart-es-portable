@@ -1,10 +1,17 @@
-# 🪐 Martes Mini (`v1.4.3`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.5.0`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
 ¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
+
+## 🧠 Novedades `v1.5.0` (Cerebro IA Propio 100% Local Integrado)
+- **🧠 Cerebro IA Propio en Español (`martes_cerebro.py`, 100% local y ligero)**: Conversa con Martes con personalidad juguetona y elegante, sin servidores pesados ni conexión obligatoria.
+- **⚡ Intención → Acción en el Escritorio**: Pídele en lenguaje natural que cambie de paleta, haga trucos, active modos secretos desbloqueados, ponga **temporizadores con aviso** o resuelva operaciones matemáticas.
+- **📚 Base de Conocimiento Local (`210` fichas + aprendizaje en vivo)**: Pregúntale sobre ciencia, espacio, tecnología, historia, cultura o enséñale datos nuevos al instante (`"aprende que X es Y"`).
+- **🗂️ Hub Visual `🧠 Cerebro IA Local`** (en **Menú Rápido → ⚙️ Sistema e IA**): 4 pestañas interactivas con **Historial de conversaciones**, **📝 Tareas / Pendientes**, **💾 Memoria y gustos** y **✨ Enseñanza en vivo** + mini-red neuronal local con auto-aprendizaje por correcciones.
+- **⚙️ Ejecutable nativo con Nuitka**: `Martes.exe` compilado a C nativo con MSVC para reducir falsos positivos de antivirus, manteniendo también `Martes-Mini-Portable.zip`.
 
 ## 🃏 Novedades `v1.4.3` (Cromos Coleccionables tipo Steam — Retos Parte 3)
 - **🃏 Álbum de Cromos Coleccionables (`10` cromos pixel-art `#01`–`#10`)**: Desbloquea cromos automáticamente (y de forma retroactiva) al conseguir logros clave de Martes.

@@ -1,0 +1,1860 @@
+{
+  "version": 1,
+  "description": "Mini Enciclopedia Local de Martes (100% offline, español)",
+  "entries": [
+    {
+      "topic": "marte",
+      "category": "espacio",
+      "keywords": [
+        "planeta rojo",
+        "planeta marte"
+      ],
+      "answer": "Marte es el cuarto planeta del sistema solar, famoso por su óxido de hierro rojizo, el volcán más grande conocido (Monte Olimpo) y, modestia aparte, por inspirar mi nombre."
+    },
+    {
+      "topic": "sol",
+      "category": "espacio",
+      "keywords": [
+        "estrella sol",
+        "el sol"
+      ],
+      "answer": "El Sol es una estrella enana amarilla que concentra el 99.8% de la masa de todo el sistema solar; fusiona hidrógeno en helio en su núcleo para darnos luz y calor."
+    },
+    {
+      "topic": "luna",
+      "category": "espacio",
+      "keywords": [
+        "la luna",
+        "satelite natural"
+      ],
+      "answer": "La Luna es el único satélite natural de la Tierra; regula las mareas de los océanos y siempre nos muestra la misma cara por rotación síncrona."
+    },
+    {
+      "topic": "tierra",
+      "category": "espacio",
+      "keywords": [
+        "planeta tierra",
+        "la tierra"
+      ],
+      "answer": "La Tierra es el tercer planeta desde el Sol y el único mundo conocido con agua líquida estable en superficie, atmósfera rica en oxígeno y vida."
+    },
+    {
+      "topic": "mercurio",
+      "category": "espacio",
+      "keywords": [
+        "planeta mercurio"
+      ],
+      "answer": "Mercurio es el planeta más pequeño y cercano al Sol; casi no tiene atmósfera, así que pasa de un calor abrasador de día a frío extremo de noche."
+    },
+    {
+      "topic": "venus",
+      "category": "espacio",
+      "keywords": [
+        "planeta venus"
+      ],
+      "answer": "Venus es el planeta más caliente del sistema solar por su densa atmósfera de dióxido de carbono, y además gira al revés que casi todos los demás."
+    },
+    {
+      "topic": "jupiter",
+      "category": "espacio",
+      "keywords": [
+        "planeta jupiter",
+        "gran mancha roja"
+      ],
+      "answer": "Júpiter es el gigante gaseoso más grande del sistema solar; su Gran Mancha Roja es una tormenta más grande que la Tierra que lleva siglos activa."
+    },
+    {
+      "topic": "saturno",
+      "category": "espacio",
+      "keywords": [
+        "planeta saturno",
+        "anillos saturno"
+      ],
+      "answer": "Saturno es el gigante gaseoso famoso por sus espectaculares anillos de hielo y roca; es tan ligero en densidad media que teóricamente flotaría en agua."
+    },
+    {
+      "topic": "urano",
+      "category": "espacio",
+      "keywords": [
+        "planeta urano"
+      ],
+      "answer": "Urano es un gigante de hielo azul verdoso que gira prácticamente acostado de lado, con una inclinación axial de casi 98 grados."
+    },
+    {
+      "topic": "neptuno",
+      "category": "espacio",
+      "keywords": [
+        "planeta neptuno"
+      ],
+      "answer": "Neptuno es el planeta más lejano del sistema solar, azotado por los vientos supersónicos más veloces de nuestro vecindario cósmico."
+    },
+    {
+      "topic": "pluton",
+      "category": "espacio",
+      "keywords": [
+        "planeta enano pluton"
+      ],
+      "answer": "Plutón es un planeta enano del cinturón de Kuiper; tiene un enorme glaciar de nitrógeno con forma de corazón llamado Tombaugh Regio."
+    },
+    {
+      "topic": "agujero negro",
+      "category": "espacio",
+      "keywords": [
+        "agujeros negros",
+        "horizonte de sucesos",
+        "black hole"
+      ],
+      "answer": "Un agujero negro es una región del espacio con gravedad tan intensa que ni la luz puede escapar una vez cruza su horizonte de sucesos."
+    },
+    {
+      "topic": "galaxia",
+      "category": "espacio",
+      "keywords": [
+        "galaxias"
+      ],
+      "answer": "Una galaxia es una gigantesca colección de miles de millones de estrellas, gas, polvo y materia oscura unidos por la gravedad."
+    },
+    {
+      "topic": "via lactea",
+      "category": "espacio",
+      "keywords": [
+        "nuestra galaxia"
+      ],
+      "answer": "La Vía Láctea es nuestra galaxia espiral barrada; alberga entre 100,000 y 400,000 millones de estrellas, incluido el Sol."
+    },
+    {
+      "topic": "gravedad",
+      "category": "espacio",
+      "keywords": [
+        "fuerza gravitatoria",
+        "gravitacion"
+      ],
+      "answer": "La gravedad es la atracción entre masas (o la curvatura del espacio-tiempo según Einstein) que mantiene los planetas en órbita y tus pies en el suelo."
+    },
+    {
+      "topic": "orbita",
+      "category": "espacio",
+      "keywords": [
+        "orbitar",
+        "orbitas"
+      ],
+      "answer": "Una órbita es la trayectoria curva que sigue un cuerpo alrededor de otro cuando su velocidad hacia adelante equilibra la caída por gravedad."
+    },
+    {
+      "topic": "satelite",
+      "category": "espacio",
+      "keywords": [
+        "satelites",
+        "satelite artificial"
+      ],
+      "answer": "Un satélite es un objeto que orbita un planeta; los artificiales nos dan GPS, clima, comunicaciones y, en mi caso, fotos espaciales."
+    },
+    {
+      "topic": "telescopio",
+      "category": "espacio",
+      "keywords": [
+        "telescopios",
+        "hubble",
+        "james webb"
+      ],
+      "answer": "Un telescopio recoge y enfoca luz (u otras ondas) de objetos lejanos para observar estrellas, planetas y galaxias a millones de años luz."
+    },
+    {
+      "topic": "asteroide",
+      "category": "espacio",
+      "keywords": [
+        "asteroides",
+        "cinturon de asteroides"
+      ],
+      "answer": "Un asteroide es un cuerpo rocoso remanente de la formación del sistema solar; la mayoría orbita entre Marte y Júpiter."
+    },
+    {
+      "topic": "cometa",
+      "category": "espacio",
+      "keywords": [
+        "cometas"
+      ],
+      "answer": "Un cometa es una bola de hielo, polvo y roca que, al acercarse al Sol, se sublima y despliega una cola brillante."
+    },
+    {
+      "topic": "meteoro",
+      "category": "espacio",
+      "keywords": [
+        "meteorito",
+        "estrella fugaz",
+        "lluvia de meteoros"
+      ],
+      "answer": "Un meteoro es el destello de un fragmento espacial al quemarse en la atmósfera; si algún pedazo llega al suelo, se llama meteorito."
+    },
+    {
+      "topic": "supernova",
+      "category": "espacio",
+      "keywords": [
+        "supernovas",
+        "explosion estelar"
+      ],
+      "answer": "Una supernova es la explosión colosal al final de la vida de una estrella masiva, capaz de brillar más que toda su galaxia y forjar elementos pesados."
+    },
+    {
+      "topic": "estrella de neutrones",
+      "category": "espacio",
+      "keywords": [
+        "pulsar",
+        "estrellas de neutrones"
+      ],
+      "answer": "Una estrella de neutrones es el núcleo ultradenso que deja una supernova: una sola cucharadita de su materia pesaría millones de toneladas."
+    },
+    {
+      "topic": "ano luz",
+      "category": "espacio",
+      "keywords": [
+        "anos luz",
+        "distancia luz"
+      ],
+      "answer": "Un año luz no es tiempo, sino distancia: es lo que recorre la luz en un año completo, unos 9.46 billones de kilómetros."
+    },
+    {
+      "topic": "big bang",
+      "category": "espacio",
+      "keywords": [
+        "origen del universo",
+        "gran explosion"
+      ],
+      "answer": "El Big Bang es el modelo cosmológico que describe cómo el universo comenzó hace unos 13,800 millones de años en un estado ultracaliente y denso que aún se expande."
+    },
+    {
+      "topic": "exoplaneta",
+      "category": "espacio",
+      "keywords": [
+        "exoplanetas",
+        "planetas extrasolares"
+      ],
+      "answer": "Un exoplaneta es un planeta que orbita una estrella distinta al Sol; ya se han confirmado miles, algunos en la llamada zona habitable."
+    },
+    {
+      "topic": "aurora boreal",
+      "category": "espacio",
+      "keywords": [
+        "auroras",
+        "aurora austral"
+      ],
+      "answer": "Las auroras son cortinas de luz en el cielo polar causadas por partículas del viento solar chocando con el campo magnético y la atmósfera terrestre."
+    },
+    {
+      "topic": "eclipse",
+      "category": "espacio",
+      "keywords": [
+        "eclipse solar",
+        "eclipse lunar"
+      ],
+      "answer": "Un eclipse ocurre cuando un astro bloquea la luz de otro: en el solar la Luna cubre al Sol, y en el lunar la Tierra proyecta su sombra sobre la Luna."
+    },
+    {
+      "topic": "nebulosa",
+      "category": "espacio",
+      "keywords": [
+        "nebulosas"
+      ],
+      "answer": "Una nebulosa es una inmensa nube interestelar de gas y polvo donde suelen nacer nuevas estrellas o quedar los restos de las antiguas."
+    },
+    {
+      "topic": "estacion espacial",
+      "category": "espacio",
+      "keywords": [
+        "iss",
+        "estacion espacial internacional"
+      ],
+      "answer": "La Estación Espacial Internacional es un laboratorio orbital que gira a unos 400 km de altura a 28,000 km/h, dando 16 vueltas a la Tierra al día."
+    },
+    {
+      "topic": "cohete",
+      "category": "espacio",
+      "keywords": [
+        "cohetes",
+        "propulsion espacial"
+      ],
+      "answer": "Un cohete se impulsa expulsando gases a gran velocidad hacia atrás (tercera ley de Newton), lo que le permite funcionar incluso en el vacío del espacio."
+    },
+    {
+      "topic": "vacio espacial",
+      "category": "espacio",
+      "keywords": [
+        "vacio del espacio",
+        "sonido en el espacio"
+      ],
+      "answer": "El espacio es un vacío casi perfecto: al no haber aire que transmita vibraciones, el sonido no viaja allí, pero la luz y las ondas de radio sí."
+    },
+    {
+      "topic": "materia oscura",
+      "category": "espacio",
+      "keywords": [
+        "energia oscura"
+      ],
+      "answer": "La materia oscura es una forma invisible de materia que no emite luz pero ejerce gravedad y mantiene unidas a las galaxias; todavía es uno de los grandes misterios de la física."
+    },
+    {
+      "topic": "constelacion",
+      "category": "espacio",
+      "keywords": [
+        "constelaciones",
+        "orion"
+      ],
+      "answer": "Una constelación es un grupo de estrellas que desde la Tierra parecen formar figuras en el cielo, aunque en realidad estén a distancias muy distintas."
+    },
+    {
+      "topic": "estrella",
+      "category": "espacio",
+      "keywords": [
+        "estrellas",
+        "como nacen las estrellas"
+      ],
+      "answer": "Una estrella es una esfera gigante de plasma que brilla gracias a la fusión nuclear en su núcleo; nace del colapso gravitatorio de una nebulosa."
+    },
+    {
+      "topic": "atomo",
+      "category": "ciencia",
+      "keywords": [
+        "atomos",
+        "protones",
+        "electrones"
+      ],
+      "answer": "Un átomo es la unidad básica de la materia química: tiene un núcleo de protones y neutrones rodeado por una nube de electrones."
+    },
+    {
+      "topic": "molecula",
+      "category": "ciencia",
+      "keywords": [
+        "moleculas"
+      ],
+      "answer": "Una molécula es un conjunto de dos o más átomos unidos por enlaces químicos, como el H2O que forma el agua."
+    },
+    {
+      "topic": "adn",
+      "category": "ciencia",
+      "keywords": [
+        "dna",
+        "genetica",
+        "genes"
+      ],
+      "answer": "El ADN es la molécula en forma de doble hélice que guarda las instrucciones genéticas para construir y hacer funcionar a casi todos los seres vivos."
+    },
+    {
+      "topic": "celula",
+      "category": "ciencia",
+      "keywords": [
+        "celulas",
+        "biologia celular"
+      ],
+      "answer": "La célula es la unidad viva más pequeña capaz de nutrirse, relacionarse y reproducirse; tu cuerpo tiene billones trabajando en equipo."
+    },
+    {
+      "topic": "fotosintesis",
+      "category": "ciencia",
+      "keywords": [
+        "como comen las plantas"
+      ],
+      "answer": "La fotosíntesis es el proceso con el que las plantas y algas usan luz solar, agua y CO2 para producir su alimento y liberar oxígeno."
+    },
+    {
+      "topic": "evolucion",
+      "category": "ciencia",
+      "keywords": [
+        "darwin",
+        "seleccion natural"
+      ],
+      "answer": "La evolución explica cómo las especies cambian a lo largo de generaciones mediante variaciones genéticas y selección natural."
+    },
+    {
+      "topic": "dinosaurios",
+      "category": "ciencia",
+      "keywords": [
+        "dinosaurio",
+        "t rex",
+        "extincion dinosaurios"
+      ],
+      "answer": "Los dinosaurios dominaron la Tierra durante más de 160 millones de años hasta que un asteroide hace 66 millones de años extinguió a los no avianos; las aves modernas son sus descendientes."
+    },
+    {
+      "topic": "volcan",
+      "category": "ciencia",
+      "keywords": [
+        "volcanes",
+        "lava",
+        "magma"
+      ],
+      "answer": "Un volcán es una abertura en la corteza planetaria por donde sale magma (lava al llegar a la superficie), gases y ceniza desde el interior."
+    },
+    {
+      "topic": "terremoto",
+      "category": "ciencia",
+      "keywords": [
+        "sismo",
+        "temblor",
+        "placas tectonicas"
+      ],
+      "answer": "Un terremoto ocurre cuando la tensión acumulada entre placas tectónicas se libera de golpe, generando ondas sísmicas que sacuden el terreno."
+    },
+    {
+      "topic": "tsunami",
+      "category": "ciencia",
+      "keywords": [
+        "maremoto"
+      ],
+      "answer": "Un tsunami es una serie de olas gigantescas provocadas casi siempre por terremotos submarinos o erupciones bajo el océano."
+    },
+    {
+      "topic": "electricidad",
+      "category": "ciencia",
+      "keywords": [
+        "corriente electrica",
+        "voltaje"
+      ],
+      "answer": "La electricidad es el flujo de cargas eléctricas (como electrones) a través de un conductor; alimenta desde tu PC hasta los rayos de una tormenta."
+    },
+    {
+      "topic": "magnetismo",
+      "category": "ciencia",
+      "keywords": [
+        "iman",
+        "imanes",
+        "campo magnetico"
+      ],
+      "answer": "El magnetismo es una fuerza producida por cargas eléctricas en movimiento; los imanes tienen polo norte y sur, donde los opuestos se atraen."
+    },
+    {
+      "topic": "luz",
+      "category": "ciencia",
+      "keywords": [
+        "velocidad de la luz",
+        "fotones"
+      ],
+      "answer": "La luz es radiación electromagnética hecha de fotones; en el vacío viaja a casi 300,000 km por segundo, el límite de velocidad cósmico."
+    },
+    {
+      "topic": "sonido",
+      "category": "ciencia",
+      "keywords": [
+        "ondas sonoras",
+        "acustica"
+      ],
+      "answer": "El sonido es una onda mecánica de vibraciones que viaja por el aire, el agua o sólidos hasta llegar a tus oídos."
+    },
+    {
+      "topic": "agua",
+      "category": "ciencia",
+      "keywords": [
+        "h2o",
+        "ciclo del agua"
+      ],
+      "answer": "El agua (H2O) es esencial para la vida; tiene la rareza de ser menos densa en estado sólido (hielo), por eso el hielo flota y protege la vida marina."
+    },
+    {
+      "topic": "oxigeno",
+      "category": "ciencia",
+      "keywords": [
+        "o2",
+        "respiracion"
+      ],
+      "answer": "El oxígeno es el elemento que respiramos para obtener energía celular; representa cerca del 21% del aire de nuestra atmósfera."
+    },
+    {
+      "topic": "carbono",
+      "category": "ciencia",
+      "keywords": [
+        "quimica organica",
+        "diamante"
+      ],
+      "answer": "El carbono es el bloque estrella de la vida porque puede formar cuatro enlaces muy estables; según cómo se ordene, puede ser grafito o diamante."
+    },
+    {
+      "topic": "clima",
+      "category": "ciencia",
+      "keywords": [
+        "meteorologia",
+        "lluvia",
+        "nubes"
+      ],
+      "answer": "El clima describe los patrones de temperatura, viento y lluvia de una región a largo plazo; las nubes se forman cuando el vapor de agua se condensa en gotitas microscópicas."
+    },
+    {
+      "topic": "arcoiris",
+      "category": "ciencia",
+      "keywords": [
+        "arco iris"
+      ],
+      "answer": "Un arcoíris aparece cuando la luz solar entra en gotas de lluvia, se refracta, rebota dentro y se separa en los colores del espectro visible."
+    },
+    {
+      "topic": "cerebro humano",
+      "category": "ciencia",
+      "keywords": [
+        "neuronas",
+        "como funciona el cerebro"
+      ],
+      "answer": "El cerebro humano tiene unos 86,000 millones de neuronas comunicándose por impulsos eléctricos y químicos; consume alrededor del 20% de la energía del cuerpo."
+    },
+    {
+      "topic": "corazon",
+      "category": "ciencia",
+      "keywords": [
+        "latidos",
+        "sistema circulatorio"
+      ],
+      "answer": "El corazón es un músculo que bombea sangre rica en oxígeno a todo el cuerpo, latiendo unas 100,000 veces al día sin pedir vacaciones."
+    },
+    {
+      "topic": "sueno",
+      "category": "ciencia",
+      "keywords": [
+        "por que sonamos",
+        "dormir",
+        "fase rem"
+      ],
+      "answer": "Mientras duermes, tu cerebro consolida recuerdos, limpia desechos metabólicos y repara tejidos; los sueños más vívidos ocurren en la fase REM."
+    },
+    {
+      "topic": "memoria humana",
+      "category": "ciencia",
+      "keywords": [
+        "como funciona la memoria"
+      ],
+      "answer": "La memoria humana guarda información en corto y largo plazo fortaleciendo conexiones entre neuronas; repasar y dormir bien la refuerzan mucho."
+    },
+    {
+      "topic": "bacterias",
+      "category": "ciencia",
+      "keywords": [
+        "bacteria",
+        "microbios"
+      ],
+      "answer": "Las bacterias son microorganismos unicelulares presentes en todas partes; aunque algunas causan enfermedades, la mayoría son útiles y vitales para nuestra digestión y el planeta."
+    },
+    {
+      "topic": "virus",
+      "category": "ciencia",
+      "keywords": [
+        "que es un virus"
+      ],
+      "answer": "Un virus es un paquete microscópico de material genético que necesita invadir una célula viva para replicarse."
+    },
+    {
+      "topic": "energia",
+      "category": "ciencia",
+      "keywords": [
+        "conservacion de la energia"
+      ],
+      "answer": "La energía es la capacidad de realizar trabajo o producir cambios; no se crea ni se destruye, solo se transforma (calor, luz, movimiento, electricidad)."
+    },
+    {
+      "topic": "relatividad",
+      "category": "ciencia",
+      "keywords": [
+        "einstein",
+        "e mc2",
+        "teoria de la relatividad"
+      ],
+      "answer": "La relatividad de Einstein mostró que el tiempo y el espacio son relativos al observador y la gravedad, y que masa y energía equivalen (E = mc²)."
+    },
+    {
+      "topic": "fisica cuantica",
+      "category": "ciencia",
+      "keywords": [
+        "mecanica cuantica",
+        "cuantica"
+      ],
+      "answer": "La física cuántica estudia el comportamiento de la materia y la luz a escala subatómica, donde las partículas exhiben probabilidades y dualidad onda-partícula."
+    },
+    {
+      "topic": "tabla periodica",
+      "category": "ciencia",
+      "keywords": [
+        "elementos quimicos"
+      ],
+      "answer": "La tabla periódica organiza todos los elementos químicos conocidos según su número de protones y propiedades, permitiendo predecir cómo reaccionan."
+    },
+    {
+      "topic": "ecosistema",
+      "category": "ciencia",
+      "keywords": [
+        "ecosistemas",
+        "cadena alimenticia"
+      ],
+      "answer": "Un ecosistema es una comunidad de seres vivos interactuando entre sí y con su entorno físico (agua, suelo, luz y clima)."
+    },
+    {
+      "topic": "oceano",
+      "category": "ciencia",
+      "keywords": [
+        "oceanos",
+        "mar"
+      ],
+      "answer": "Los océanos cubren más del 70% de la Tierra, regulan el clima global y todavía guardan inmensas zonas abisales sin explorar."
+    },
+    {
+      "topic": "arrecife de coral",
+      "category": "ciencia",
+      "keywords": [
+        "corales"
+      ],
+      "answer": "Los arrecifes de coral son estructuras construidas por diminutos animales marinos; aunque ocupan menos del 1% del océano, albergan cerca de una cuarta parte de la vida marina."
+    },
+    {
+      "topic": "fosil",
+      "category": "ciencia",
+      "keywords": [
+        "fosiles",
+        "paleontologia"
+      ],
+      "answer": "Un fósil es el rastro o resto mineralizado de un organismo antiguo conservado en roca, que funciona como una cápsula del tiempo biológica."
+    },
+    {
+      "topic": "selva",
+      "category": "ciencia",
+      "keywords": [
+        "bosque tropical"
+      ],
+      "answer": "Las selvas tropicales son los ecosistemas terrestres con mayor biodiversidad del planeta y cumplen un papel clave en el ciclo del agua y el carbono."
+    },
+    {
+      "topic": "gravedad terrestre",
+      "category": "ciencia",
+      "keywords": [
+        "9.8",
+        "caida libre"
+      ],
+      "answer": "En la superficie terrestre la aceleración gravitatoria es de aproximadamente 9.8 m/s²; sin resistencia del aire, una pluma y un martillo caen al mismo ritmo."
+    },
+    {
+      "topic": "python",
+      "category": "tecnologia",
+      "keywords": [
+        "lenguaje python",
+        "programar en python"
+      ],
+      "answer": "Python es un lenguaje de programación muy legible y versátil usado en IA, automatización, ciencia de datos y, por supuesto, para darme vida a mí."
+    },
+    {
+      "topic": "inteligencia artificial",
+      "category": "tecnologia",
+      "keywords": [
+        "ia",
+        "ai",
+        "machine learning"
+      ],
+      "answer": "La inteligencia artificial busca que las máquinas reconozcan patrones, aprendan de datos y resuelvan tareas como lenguaje, visión o toma de decisiones."
+    },
+    {
+      "topic": "red neuronal",
+      "category": "tecnologia",
+      "keywords": [
+        "redes neuronales",
+        "deep learning",
+        "perceptron"
+      ],
+      "answer": "Una red neuronal artificial es un modelo matemático de capas conectadas con pesos ajustables que aprende patrones a partir de ejemplos, como mi pequeña MiniIntentNet."
+    },
+    {
+      "topic": "algoritmo",
+      "category": "tecnologia",
+      "keywords": [
+        "algoritmos"
+      ],
+      "answer": "Un algoritmo es una receta ordenada de pasos precisos para resolver un problema o completar una tarea."
+    },
+    {
+      "topic": "ram",
+      "category": "tecnologia",
+      "keywords": [
+        "memoria ram",
+        "para que sirve la ram"
+      ],
+      "answer": "La memoria RAM es el escritorio de trabajo ultra rápido de tu PC: guarda temporalmente los programas y datos activos, pero se borra al apagar el equipo."
+    },
+    {
+      "topic": "cpu",
+      "category": "tecnologia",
+      "keywords": [
+        "procesador",
+        "que es el cpu"
+      ],
+      "answer": "La CPU es el procesador principal del computador: ejecuta las instrucciones de los programas, coordina cálculos y controla el resto del sistema."
+    },
+    {
+      "topic": "gpu",
+      "category": "tecnologia",
+      "keywords": [
+        "tarjeta grafica",
+        "grafica"
+      ],
+      "answer": "La GPU es un procesador especializado en hacer miles de cálculos en paralelo, ideal para gráficos 3D, videojuegos y entrenar redes neuronales."
+    },
+    {
+      "topic": "ssd",
+      "category": "tecnologia",
+      "keywords": [
+        "disco ssd",
+        "disco duro",
+        "almacenamiento"
+      ],
+      "answer": "Un SSD guarda tus archivos en memoria flash sin partes móviles, por lo que arranca programas y juegos muchísimo más rápido que un disco duro mecánico."
+    },
+    {
+      "topic": "internet",
+      "category": "tecnologia",
+      "keywords": [
+        "como funciona internet",
+        "la web"
+      ],
+      "answer": "Internet es una red global de millones de computadoras conectadas por cables submarinos, fibra y antenas que intercambian paquetes de datos."
+    },
+    {
+      "topic": "wifi",
+      "category": "tecnologia",
+      "keywords": [
+        "wi fi",
+        "red inalambrica"
+      ],
+      "answer": "El Wi-Fi transmite datos sin cables usando ondas de radio de corto alcance entre tu router y tus dispositivos."
+    },
+    {
+      "topic": "servidor",
+      "category": "tecnologia",
+      "keywords": [
+        "servidores",
+        "hosting"
+      ],
+      "answer": "Un servidor es una computadora dedicada a atender peticiones de otros equipos (servir páginas web, guardar partidas o responder APIs) casi las 24 horas."
+    },
+    {
+      "topic": "nube",
+      "category": "tecnologia",
+      "keywords": [
+        "cloud",
+        "computacion en la nube"
+      ],
+      "answer": "La nube no flota en el cielo: son centros de datos remotos con miles de servidores donde guardas archivos o ejecutas programas por internet."
+    },
+    {
+      "topic": "html",
+      "category": "tecnologia",
+      "keywords": [
+        "pagina web",
+        "etiquetas html"
+      ],
+      "answer": "HTML es el lenguaje de marcado que define la estructura de una página web: títulos, párrafos, botones, imágenes y enlaces."
+    },
+    {
+      "topic": "css",
+      "category": "tecnologia",
+      "keywords": [
+        "estilos css"
+      ],
+      "answer": "CSS es el lenguaje que da estilo visual a una web: colores, tipografías, animaciones y distribución en pantalla."
+    },
+    {
+      "topic": "javascript",
+      "category": "tecnologia",
+      "keywords": [
+        "js",
+        "lenguaje javascript"
+      ],
+      "answer": "JavaScript es el lenguaje que hace interactivas las páginas web en el navegador (y también corre en servidores con Node.js)."
+    },
+    {
+      "topic": "git",
+      "category": "tecnologia",
+      "keywords": [
+        "control de versiones",
+        "commits"
+      ],
+      "answer": "Git es un sistema de control de versiones que guarda el historial de cambios de tu código para volver atrás o trabajar en ramas sin romper nada."
+    },
+    {
+      "topic": "github",
+      "category": "tecnologia",
+      "keywords": [
+        "repositorios github"
+      ],
+      "answer": "GitHub es una plataforma en línea para alojar proyectos con Git, colaborar con otros programadores y publicar releases automáticos."
+    },
+    {
+      "topic": "bug",
+      "category": "tecnologia",
+      "keywords": [
+        "bugs",
+        "error de codigo",
+        "depurar"
+      ],
+      "answer": "Un bug es un error en un programa que lo hace comportarse de forma inesperada; el término se popularizó cuando hallaron una polilla real en un relé en 1947."
+    },
+    {
+      "topic": "compilador",
+      "category": "tecnologia",
+      "keywords": [
+        "compilar",
+        "interprete"
+      ],
+      "answer": "Un compilador traduce código fuente escrito por humanos a instrucciones de máquina antes de ejecutarlo, mientras un intérprete lo ejecuta línea a línea."
+    },
+    {
+      "topic": "sistema operativo",
+      "category": "tecnologia",
+      "keywords": [
+        "so",
+        "os",
+        "kernel"
+      ],
+      "answer": "El sistema operativo es el director de orquesta del equipo: gestiona la memoria, los archivos, la pantalla y permite que corran tus aplicaciones."
+    },
+    {
+      "topic": "windows",
+      "category": "tecnologia",
+      "keywords": [
+        "microsoft windows"
+      ],
+      "answer": "Windows es el sistema operativo de escritorio más usado del mundo, creado por Microsoft, donde corre nuestro querido Martes.exe."
+    },
+    {
+      "topic": "linux",
+      "category": "tecnologia",
+      "keywords": [
+        "ubuntu",
+        "gnu linux"
+      ],
+      "answer": "Linux es un núcleo de sistema operativo libre y de código abierto muy usado en servidores, programación, supercomputadoras y Android."
+    },
+    {
+      "topic": "pixel art",
+      "category": "tecnologia",
+      "keywords": [
+        "pixelart",
+        "arte pixel"
+      ],
+      "answer": "El pixel art es un arte digital donde cada píxel se coloca con intención y paletas limitadas, heredando el encanto clásico de las consolas retro."
+    },
+    {
+      "topic": "shader",
+      "category": "tecnologia",
+      "keywords": [
+        "shaders",
+        "cel shading"
+      ],
+      "answer": "Un shader es un pequeño programa que calcula el color y la iluminación de cada píxel o vértice en pantalla, como el cel-shading estilo dibujo animado."
+    },
+    {
+      "topic": "render 3d",
+      "category": "tecnologia",
+      "keywords": [
+        "modelado 3d",
+        "prerenderizado"
+      ],
+      "answer": "El render 3D convierte modelos geométricos, luces y materiales en imágenes 2D; prerenderizar permite guardar esos frames en sprites ligeros."
+    },
+    {
+      "topic": "fps",
+      "category": "tecnologia",
+      "keywords": [
+        "fotogramas por segundo",
+        "framerate"
+      ],
+      "answer": "FPS significa fotogramas por segundo: cuántas imágenes dibuja la pantalla cada segundo. Más FPS se traducen en movimiento más fluido."
+    },
+    {
+      "topic": "resolucion",
+      "category": "tecnologia",
+      "keywords": [
+        "pixeles",
+        "1080p",
+        "4k"
+      ],
+      "answer": "La resolución indica cuántos píxeles de ancho por alto tiene una imagen o pantalla; a más píxeles, mayor nivel de detalle."
+    },
+    {
+      "topic": "ciberseguridad",
+      "category": "tecnologia",
+      "keywords": [
+        "seguridad informatica",
+        "hackers"
+      ],
+      "answer": "La ciberseguridad protege sistemas y datos contra accesos no autorizados usando contraseñas fuertes, cifrado y actualizaciones al día."
+    },
+    {
+      "topic": "encriptacion",
+      "category": "tecnologia",
+      "keywords": [
+        "cifrado",
+        "criptografia"
+      ],
+      "answer": "La encriptación transforma información legible en un código secreto que solo puede descifrar quien tenga la clave correcta."
+    },
+    {
+      "topic": "base de datos",
+      "category": "tecnologia",
+      "keywords": [
+        "sql",
+        "bases de datos"
+      ],
+      "answer": "Una base de datos organiza información de forma estructurada para buscarla, actualizarla y guardarla rápido y sin pérdidas."
+    },
+    {
+      "topic": "json",
+      "category": "tecnologia",
+      "keywords": [
+        "archivo json"
+      ],
+      "answer": "JSON es un formato de texto ligero para guardar datos en pares clave-valor; es el que uso para mi memoria, tareas y configuraciones."
+    },
+    {
+      "topic": "api",
+      "category": "tecnologia",
+      "keywords": [
+        "que es una api"
+      ],
+      "answer": "Una API es un puente con reglas claras que permite que dos programas se comuniquen y compartan funciones o datos entre sí."
+    },
+    {
+      "topic": "open source",
+      "category": "tecnologia",
+      "keywords": [
+        "codigo abierto",
+        "software libre"
+      ],
+      "answer": "El software open source publica su código fuente para que cualquiera pueda estudiarlo, mejorarlo y compartirlo bajo una licencia abierta."
+    },
+    {
+      "topic": "consola retro",
+      "category": "tecnologia",
+      "keywords": [
+        "game boy",
+        "nes",
+        "snes"
+      ],
+      "answer": "Las consolas retro de los 80 y 90 trabajaban con muy poca memoria y paletas reducidas, lo que obligó a diseñar mecánicas y músicas inolvidables."
+    },
+    {
+      "topic": "emulador",
+      "category": "tecnologia",
+      "keywords": [
+        "emulacion"
+      ],
+      "answer": "Un emulador es un programa que imita por software el hardware de otro sistema o consola para ejecutar sus programas originales."
+    },
+    {
+      "topic": "videojuego",
+      "category": "juegos",
+      "keywords": [
+        "videojuegos",
+        "gaming"
+      ],
+      "answer": "Un videojuego combina arte, música, programación e interactividad para que tú seas el protagonista de las reglas y la historia."
+    },
+    {
+      "topic": "minecraft",
+      "category": "juegos",
+      "keywords": [
+        "bloques minecraft"
+      ],
+      "answer": "Minecraft es el famoso juego sandbox de bloques creado por Mojang donde puedes explorar, sobrevivir, construir mundos infinitos y hasta hacer circuitos de redstone."
+    },
+    {
+      "topic": "terraria",
+      "category": "juegos",
+      "keywords": [
+        "juego terraria"
+      ],
+      "answer": "Terraria es una aventura sandbox 2D llena de exploración subterránea, jefes épicos, construcción y cientos de objetos y biomas."
+    },
+    {
+      "topic": "indie",
+      "category": "juegos",
+      "keywords": [
+        "juegos indie",
+        "desarrollador indie"
+      ],
+      "answer": "Un juego indie es creado por equipos pequeños o personas independientes, lo que suele dar espacio a ideas súper originales y estilos únicos."
+    },
+    {
+      "topic": "rpg",
+      "category": "juegos",
+      "keywords": [
+        "juego de rol",
+        "jrpg"
+      ],
+      "answer": "RPG significa juego de rol: subes de nivel, mejoras estadísticas, tomas decisiones y vives una historia profunda con tus personajes."
+    },
+    {
+      "topic": "roguelike",
+      "category": "juegos",
+      "keywords": [
+        "roguelite"
+      ],
+      "answer": "Un roguelike genera niveles aleatorios en cada partida con alto desafío; perder te enseña y te prepara para llegar más lejos en el siguiente intento."
+    },
+    {
+      "topic": "metroidvania",
+      "category": "juegos",
+      "keywords": [
+        "mapa interconectado"
+      ],
+      "answer": "El género metroidvania mezcla exploración en un gran mapa conectado con nuevas habilidades que abren caminos antes inaccesibles."
+    },
+    {
+      "topic": "sandbox",
+      "category": "juegos",
+      "keywords": [
+        "mundo abierto"
+      ],
+      "answer": "Un juego sandbox te da herramientas y un mundo abierto para experimentar y fijar tus propios objetivos sin un camino único."
+    },
+    {
+      "topic": "speedrun",
+      "category": "juegos",
+      "keywords": [
+        "speedrunning"
+      ],
+      "answer": "Un speedrun consiste en completar un videojuego en el menor tiempo posible dominando rutas óptimas, reflejos y mecánicas avanzadas."
+    },
+    {
+      "topic": "easter egg",
+      "category": "juegos",
+      "keywords": [
+        "huevo de pascua",
+        "secreto en juego"
+      ],
+      "answer": "Un easter egg es un secreto o guiño oculto que los desarrolladores esconden para los jugadores más curiosos, como los códigos de mi Radio Espacial."
+    },
+    {
+      "topic": "sprite",
+      "category": "juegos",
+      "keywords": [
+        "sprites",
+        "spritesheet"
+      ],
+      "answer": "Un sprite es una imagen 2D que representa un personaje u objeto en un juego; un spritesheet junta muchos frames en una sola hoja para animarlo."
+    },
+    {
+      "topic": "hitbox",
+      "category": "juegos",
+      "keywords": [
+        "colisiones",
+        "cajas de colision"
+      ],
+      "answer": "Una hitbox es el rectángulo o figura invisible que usa un juego para detectar si un golpe, salto o proyectil tocó algo."
+    },
+    {
+      "topic": "motor grafico",
+      "category": "juegos",
+      "keywords": [
+        "game engine",
+        "godot",
+        "unity",
+        "unreal"
+      ],
+      "answer": "Un motor gráfico (como Godot, Unity o Unreal) reúne herramientas de físicas, render, audio y escenas para construir videojuegos más rápido."
+    },
+    {
+      "topic": "chiptune",
+      "category": "juegos",
+      "keywords": [
+        "musica 8 bits",
+        "musica retro"
+      ],
+      "answer": "El chiptune es música creada con ondas simples (cuadrada, triangular, ruido) como las de los chips de sonido de consolas clásicas."
+    },
+    {
+      "topic": "8 bits",
+      "category": "juegos",
+      "keywords": [
+        "era 8 bits"
+      ],
+      "answer": "La era de 8 bits se refiere a procesadores y consolas clásicas con paletas pequeñas y gráficos pixelados que marcaron la historia del gaming."
+    },
+    {
+      "topic": "16 bits",
+      "category": "juegos",
+      "keywords": [
+        "era 16 bits"
+      ],
+      "answer": "La era de 16 bits trajo sprites más detallados, efectos de paralaje y bandas sonoras legendarias en consolas de los años 90."
+    },
+    {
+      "topic": "diseno de niveles",
+      "category": "juegos",
+      "keywords": [
+        "level design"
+      ],
+      "answer": "El diseño de niveles planifica el ritmo, los retos y las recompensas de un escenario para que el jugador aprenda jugando sin aburrirse."
+    },
+    {
+      "topic": "animacion",
+      "category": "juegos",
+      "keywords": [
+        "animar",
+        "frames",
+        "onion skin"
+      ],
+      "answer": "La animación crea ilusión de movimiento mostrando dibujos ligeramente distintos en secuencia; usar papel cebolla ayuda a mantener fluidez."
+    },
+    {
+      "topic": "arcade",
+      "category": "juegos",
+      "keywords": [
+        "maquinitas",
+        "salones arcade"
+      ],
+      "answer": "Los juegos arcade nacieron para partidas cortas, intensas y rejugables con enfoque en superar puntuaciones altas."
+    },
+    {
+      "topic": "npc",
+      "category": "juegos",
+      "keywords": [
+        "personaje no jugable"
+      ],
+      "answer": "NPC significa personaje no jugable: son los habitantes, tenderos o aliados controlados por el juego para dar vida al mundo."
+    },
+    {
+      "topic": "jefe final",
+      "category": "juegos",
+      "keywords": [
+        "boss",
+        "jefe de nivel"
+      ],
+      "answer": "Un jefe final es un enfrentamiento especial que pone a prueba todo lo que aprendiste durante el nivel o la aventura."
+    },
+    {
+      "topic": "mod",
+      "category": "juegos",
+      "keywords": [
+        "mods",
+        "modding"
+      ],
+      "answer": "Un mod es una modificación hecha por la comunidad para añadir contenido, gráficos o mecánicas nuevas a un videojuego."
+    },
+    {
+      "topic": "lore",
+      "category": "juegos",
+      "keywords": [
+        "historia de fondo"
+      ],
+      "answer": "El lore es toda la historia, mitología y pequeños detalles de trasfondo que dan profundidad al universo de un juego o serie."
+    },
+    {
+      "topic": "paleta de colores",
+      "category": "juegos",
+      "keywords": [
+        "teoria del color",
+        "paleta"
+      ],
+      "answer": "Una buena paleta limita los colores para dar identidad y armonía visual; elegir buen contraste hace que cada sprite destaque."
+    },
+    {
+      "topic": "creacion de juegos",
+      "category": "juegos",
+      "keywords": [
+        "como hacer un videojuego",
+        "gamedev"
+      ],
+      "answer": "Para hacer un videojuego conviene empezar con un prototipo pequeñito que ya sea divertido, y luego ir puliendo arte, sonido y contenido paso a paso."
+    },
+    {
+      "topic": "gato",
+      "category": "animales",
+      "keywords": [
+        "gatos",
+        "felinos"
+      ],
+      "answer": "Los gatos son felinos ágiles con gran visión nocturna; duermen entre 12 y 16 horas al día y ronronean tanto por placer como para calmarse."
+    },
+    {
+      "topic": "perro",
+      "category": "animales",
+      "keywords": [
+        "perros",
+        "caninos"
+      ],
+      "answer": "Los perros tienen un olfato miles de veces más sensible que el humano y llevan miles de años siendo nuestros compañeros más leales."
+    },
+    {
+      "topic": "pato",
+      "category": "animales",
+      "keywords": [
+        "patos",
+        "cuac"
+      ],
+      "answer": "Los patos tienen plumas impermeables gracias a un aceite natural que producen, y sus patas palmeadas los convierten en nadadores expertos. ¡Cuac elegante!"
+    },
+    {
+      "topic": "pulpo",
+      "category": "animales",
+      "keywords": [
+        "pulpos"
+      ],
+      "answer": "El pulpo tiene tres corazones, sangre azul con cobre y una inteligencia asombrosa para camuflarse, abrir frascos y resolver problemas."
+    },
+    {
+      "topic": "delfin",
+      "category": "animales",
+      "keywords": [
+        "delfines"
+      ],
+      "answer": "Los delfines son mamíferos marinos muy sociales que usan ecolocalización para orientarse y hasta se llaman entre sí con silbidos propios."
+    },
+    {
+      "topic": "ballena",
+      "category": "animales",
+      "keywords": [
+        "ballena azul",
+        "ballenas"
+      ],
+      "answer": "La ballena azul es el animal más grande que ha existido en la Tierra, superando incluso a los mayores dinosaurios conocidos."
+    },
+    {
+      "topic": "tiburon",
+      "category": "animales",
+      "keywords": [
+        "tiburones"
+      ],
+      "answer": "Los tiburones existen desde hace más de 400 millones de años, tienen esqueleto de cartílago y detectan diminutos campos eléctricos en el agua."
+    },
+    {
+      "topic": "aguila",
+      "category": "animales",
+      "keywords": [
+        "aguilas"
+      ],
+      "answer": "Las águilas poseen una vista extraordinaria capaz de distinguir presas pequeñas desde kilómetros de altura mientras planean."
+    },
+    {
+      "topic": "buho",
+      "category": "animales",
+      "keywords": [
+        "buhos",
+        "lechuza"
+      ],
+      "answer": "Los búhos pueden girar la cabeza hasta 270 grados y sus plumas especiales amortiguan el aire para volar en silencio casi absoluto."
+    },
+    {
+      "topic": "pinguino",
+      "category": "animales",
+      "keywords": [
+        "pinguinos"
+      ],
+      "answer": "Los pingüinos no vuelan en el aire, pero prácticamente vuelan bajo el agua con sus alas convertidas en aletas hidrodinámicas."
+    },
+    {
+      "topic": "ajolote",
+      "category": "animales",
+      "keywords": [
+        "ajolotes",
+        "axolotl"
+      ],
+      "answer": "El ajolote es un anfibio mexicano fascinante que conserva rasgos juveniles toda su vida y puede regenerar extremidades, cola e incluso partes del corazón."
+    },
+    {
+      "topic": "abeja",
+      "category": "animales",
+      "keywords": [
+        "abejas",
+        "miel",
+        "polinizacion"
+      ],
+      "answer": "Las abeja son polinizadoras esenciales para gran parte de nuestros cultivos y se comunican la ubicación de las flores mediante una danza precisa."
+    },
+    {
+      "topic": "hormiga",
+      "category": "animales",
+      "keywords": [
+        "hormigas"
+      ],
+      "answer": "Las hormigas forman colonias súper organizadas mediante feromonas y pueden cargar muchas veces su propio peso corporal."
+    },
+    {
+      "topic": "mariposa",
+      "category": "animales",
+      "keywords": [
+        "mariposas",
+        "metamorfosis"
+      ],
+      "answer": "Las mariposas atraviesan una metamorfosis completa de oruga a crisálida y adulto; sus alas tienen escamas microscópicas que reflejan la luz."
+    },
+    {
+      "topic": "lobo",
+      "category": "animales",
+      "keywords": [
+        "lobos"
+      ],
+      "answer": "Los lobos cazan y viven en manadas familiares muy cooperativas, y sus aullidos sirven para coordinarse a kilómetros de distancia."
+    },
+    {
+      "topic": "zorro",
+      "category": "animales",
+      "keywords": [
+        "zorros"
+      ],
+      "answer": "Los zorros son cánidos solitarios e ingeniosos con oído agudísimo; algunos incluso usan el campo magnético terrestre al saltar sobre la nieve."
+    },
+    {
+      "topic": "panda",
+      "category": "animales",
+      "keywords": [
+        "oso panda",
+        "pandas"
+      ],
+      "answer": "El panda gigante pasa gran parte del día comiendo bambú y tiene un hueso de la muñeca adaptado como un falso pulgar para sujetarlo."
+    },
+    {
+      "topic": "dragon de komodo",
+      "category": "animales",
+      "keywords": [
+        "komodo"
+      ],
+      "answer": "El dragón de Komodo es el lagarto más grande del mundo, nativo de Indonesia, con un olfato potentísimo a través de su lengua bífida."
+    },
+    {
+      "topic": "camaleon",
+      "category": "animales",
+      "keywords": [
+        "camaleones"
+      ],
+      "answer": "Los camaleones mueven cada ojo de forma independiente y cambian de color sobre todo para comunicarse y regular su temperatura, no solo para esconderse."
+    },
+    {
+      "topic": "colibri",
+      "category": "animales",
+      "keywords": [
+        "colibries"
+      ],
+      "answer": "El colibrí bate sus alas docenas de veces por segundo y es la única ave capaz de volar sostenidamente hacia atrás."
+    },
+    {
+      "topic": "tortuga",
+      "category": "animales",
+      "keywords": [
+        "tortugas"
+      ],
+      "answer": "El caparazón de una tortuga es parte de su propio esqueleto (costillas y columna fusionadas), y algunas especies superan fácilmente el siglo de vida."
+    },
+    {
+      "topic": "elefante",
+      "category": "animales",
+      "keywords": [
+        "elefantes"
+      ],
+      "answer": "Los elefantes son los mamíferos terrestres más grandes, poseen una memoria prodigiosa y se comunican incluso con infrasonidos que viajan por el suelo."
+    },
+    {
+      "topic": "jirafa",
+      "category": "animales",
+      "keywords": [
+        "jirafas"
+      ],
+      "answer": "La jirafa es el animal terrestre más alto; aunque su cuello mide unos dos metros, tiene exactamente las mismas 7 vértebras cervicales que los humanos."
+    },
+    {
+      "topic": "medusa",
+      "category": "animales",
+      "keywords": [
+        "medusas"
+      ],
+      "answer": "Las medusas llevan más de 500 millones de años flotando en los océanos sin cerebro ni corazón, y una especie (Turritopsis) puede revertir su ciclo vital."
+    },
+    {
+      "topic": "tardigrado",
+      "category": "animales",
+      "keywords": [
+        "tardigrados",
+        "oso de agua"
+      ],
+      "answer": "El tardígrado u oso de agua es un animal microscópico casi indestructible capaz de sobrevivir a temperaturas extremas, radiación y hasta el vacío espacial."
+    },
+    {
+      "topic": "piramides de egipto",
+      "category": "cultura",
+      "keywords": [
+        "piramides",
+        "egipto",
+        "keops"
+      ],
+      "answer": "Las pirámides de Guiza se construyeron hace unos 4,500 años como tumbas monumentales para los faraones y son la única maravilla antigua que sigue en pie."
+    },
+    {
+      "topic": "imperio romano",
+      "category": "cultura",
+      "keywords": [
+        "roma antigua",
+        "romanos"
+      ],
+      "answer": "El Imperio Romano dejó una huella enorme en el derecho, la arquitectura, las calzadas y las lenguas romances como el español."
+    },
+    {
+      "topic": "edad media",
+      "category": "cultura",
+      "keywords": [
+        "medieval",
+        "castillos"
+      ],
+      "answer": "La Edad Media abarcó cerca de mil años entre el siglo V y el XV; vio nacer universidades, catedrales góticas, gremios y grandes rutas comerciales."
+    },
+    {
+      "topic": "renacimiento",
+      "category": "cultura",
+      "keywords": [
+        "leonardo da vinci",
+        "arte renacentista"
+      ],
+      "answer": "El Renacimiento fue un florecimiento artístico y científico en Europa entre los siglos XV y XVI que impulsó la astronomía, la anatomía y el humanismo."
+    },
+    {
+      "topic": "revolucion industrial",
+      "category": "cultura",
+      "keywords": [
+        "maquina de vapor"
+      ],
+      "answer": "La Revolución Industrial transformó el mundo desde el siglo XVIII con máquinas de vapor, fábricas, ferrocarriles y producción a gran escala."
+    },
+    {
+      "topic": "llegada a la luna",
+      "category": "cultura",
+      "keywords": [
+        "apolo 11",
+        "neil armstrong"
+      ],
+      "answer": "El 20 de julio de 1969, la misión Apolo 11 llevó a los primeros humanos a caminar sobre la Luna, con computadoras menos potentes que un reloj actual."
+    },
+    {
+      "topic": "imprenta",
+      "category": "cultura",
+      "keywords": [
+        "gutenberg"
+      ],
+      "answer": "La imprenta de tipos móviles de Gutenberg en el siglo XV abarató los libros y aceleró como nunca la difusión del conocimiento."
+    },
+    {
+      "topic": "brujula",
+      "category": "cultura",
+      "keywords": [
+        "como funciona la brujula"
+      ],
+      "answer": "La brújula usa una aguja imantada que se alinea con el campo magnético de la Tierra para señalar el norte y revolucionó la navegación."
+    },
+    {
+      "topic": "escritura",
+      "category": "cultura",
+      "keywords": [
+        "origen de la escritura",
+        "cuneiforme"
+      ],
+      "answer": "La escritura nació hace más de 5,000 años en Mesopotamia para llevar cuentas y registros, y permitió que la historia sobreviviera al paso del tiempo."
+    },
+    {
+      "topic": "musica",
+      "category": "cultura",
+      "keywords": [
+        "teoria musical",
+        "ritmo",
+        "melodia"
+      ],
+      "answer": "La música organiza sonidos y silencios con ritmo, melodía y armonía; activa zonas emocionales y de memoria en casi todo el cerebro."
+    },
+    {
+      "topic": "guitarra",
+      "category": "cultura",
+      "keywords": [
+        "tocar guitarra"
+      ],
+      "answer": "La guitarra es un instrumento de cuerda pulsada súper versátil que acompaña desde música clásica y folclórica hasta rock y acústico."
+    },
+    {
+      "topic": "piano",
+      "category": "cultura",
+      "keywords": [
+        "tocar piano",
+        "teclado musical"
+      ],
+      "answer": "El piano combina cuerdas percutidas con un teclado de 88 teclas, permitiendo tocar melodía y acompañamiento a la vez con gran rango expresivo."
+    },
+    {
+      "topic": "pintura",
+      "category": "cultura",
+      "keywords": [
+        "dibujo",
+        "arte",
+        "ilustracion"
+      ],
+      "answer": "La pintura y el dibujo comunican ideas y emociones mediante forma, luz, composición y color, desde cuevas prehistóricas hasta arte digital."
+    },
+    {
+      "topic": "cine",
+      "category": "cultura",
+      "keywords": [
+        "peliculas",
+        "septimo arte"
+      ],
+      "answer": "El cine nació a fines del siglo XIX proyectando fotografías rápidas en secuencia; hoy mezcla guion, fotografía, sonido y efectos visuales."
+    },
+    {
+      "topic": "libro",
+      "category": "cultura",
+      "keywords": [
+        "lectura",
+        "leer libros"
+      ],
+      "answer": "Leer libros amplía el vocabulario, entrena la imaginación y te permite conversar con ideas escritas hace siglos o al otro lado del mundo."
+    },
+    {
+      "topic": "ajedrez",
+      "category": "cultura",
+      "keywords": [
+        "jugar ajedrez"
+      ],
+      "answer": "El ajedrez es un juego de estrategia milenario con más posiciones posibles que átomos estimados en el universo observable."
+    },
+    {
+      "topic": "origami",
+      "category": "cultura",
+      "keywords": [
+        "papiroflexia"
+      ],
+      "answer": "El origami es el arte japonés de doblar papel sin cortes ni pegamento para crear figuras, y hasta ha inspirado paneles solares plegables en satélites."
+    },
+    {
+      "topic": "cafe",
+      "category": "cultura",
+      "keywords": [
+        "el cafe",
+        "cafeina"
+      ],
+      "answer": "El café proviene de granos tostados de cafeto; su cafeína bloquea temporalmente la adenosina para darte alerta, aunque conviene no pasarse como en mi modo COFFEEOVER."
+    },
+    {
+      "topic": "chocolate",
+      "category": "cultura",
+      "keywords": [
+        "cacao"
+      ],
+      "answer": "El chocolate nace del cacao originario de América; los antiguos pueblos mesoamericanos lo preparaban como bebida ceremonial antes de que se volviera dulce."
+    },
+    {
+      "topic": "pizza",
+      "category": "cultura",
+      "keywords": [
+        "historia de la pizza"
+      ],
+      "answer": "La pizza moderna nació en Nápoles, Italia, combinando masa horneada, tomate y queso mozzarella; la Margherita representa los colores de la bandera italiana."
+    },
+    {
+      "topic": "te",
+      "category": "cultura",
+      "keywords": [
+        "infusion de te",
+        "te verde"
+      ],
+      "answer": "El té viene de las hojas de Camellia sinensis; según su oxidación produce té verde, negro, oolong o blanco, y es la segunda bebida más consumida tras el agua."
+    },
+    {
+      "topic": "japon",
+      "category": "cultura",
+      "keywords": [
+        "cultura japonesa",
+        "tokio"
+      ],
+      "answer": "Japón es un archipiélago asiático famoso por mezclar tradición milenaria, alta tecnología, gastronomía precisa y una enorme industria de videojuegos y animación."
+    },
+    {
+      "topic": "colombia",
+      "category": "cultura",
+      "keywords": [
+        "pais colombia",
+        "cafe colombiano"
+      ],
+      "answer": "Colombia está en el norte de Sudamérica, con costas en el Pacífico y el Caribe, los Andes, la Amazonía, una biodiversidad inmensa y uno de los mejores cafés del mundo."
+    },
+    {
+      "topic": "antartida",
+      "category": "cultura",
+      "keywords": [
+        "polo sur"
+      ],
+      "answer": "La Antártida es el continente más frío, seco y ventoso del planeta; está dedicado a la paz y la investigación científica internacional."
+    },
+    {
+      "topic": "amazonas",
+      "category": "cultura",
+      "keywords": [
+        "rio amazonas",
+        "selva amazonica"
+      ],
+      "answer": "El Amazonas es el río más caudaloso del mundo y su selva alberga una fracción enorme de las especies de plantas, aves e insectos del planeta."
+    },
+    {
+      "topic": "pi",
+      "category": "matematicas",
+      "keywords": [
+        "numero pi",
+        "3.1416"
+      ],
+      "answer": "Pi (π ≈ 3.14159...) es la relación entre la circunferencia de un círculo y su diámetro; es irracional, así que sus decimales siguen sin repetirse jamás."
+    },
+    {
+      "topic": "numero primo",
+      "category": "matematicas",
+      "keywords": [
+        "numeros primos"
+      ],
+      "answer": "Un número primo mayor que 1 solo se divide exactamente entre 1 y sí mismo (como 2, 3, 5, 7, 11); son la base de gran parte de la criptografía moderna."
+    },
+    {
+      "topic": "infinito",
+      "category": "matematicas",
+      "keywords": [
+        "que es el infinito"
+      ],
+      "answer": "El infinito no es un número común, sino el concepto de algo sin límite; en matemáticas incluso existen infinitos más grandes que otros."
+    },
+    {
+      "topic": "fibonacci",
+      "category": "matematicas",
+      "keywords": [
+        "sucesion de fibonacci",
+        "espiral dorada"
+      ],
+      "answer": "La sucesión de Fibonacci (1, 1, 2, 3, 5, 8, 13...) suma siempre los dos números anteriores y aparece en girasoles, piñas y espirales naturales."
+    },
+    {
+      "topic": "geometria",
+      "category": "matematicas",
+      "keywords": [
+        "triangulos",
+        "circulos"
+      ],
+      "answer": "La geometría estudia las formas, tamaños, ángulos y distancias en el espacio; es indispensable para arquitectura, gráficos 3D y videojuegos."
+    },
+    {
+      "topic": "algebra",
+      "category": "matematicas",
+      "keywords": [
+        "ecuaciones",
+        "variables"
+      ],
+      "answer": "El álgebra usa letras como x o y para representar valores desconocidos y encontrar reglas generales que resuelven muchos problemas a la vez."
+    },
+    {
+      "topic": "probabilidad",
+      "category": "matematicas",
+      "keywords": [
+        "azar",
+        "estadistica basica"
+      ],
+      "answer": "La probabilidad mide qué tan posible es que ocurra un evento, de 0 (imposible) a 1 (seguro); es clave en juegos, ciencia y predicciones."
+    },
+    {
+      "topic": "binario",
+      "category": "matematicas",
+      "keywords": [
+        "sistema binario",
+        "ceros y unos"
+      ],
+      "answer": "El sistema binario usa solo 0 y 1 para representar cualquier número o texto, encajando perfecto con circuitos eléctricos encendidos o apagados."
+    },
+    {
+      "topic": "hexadecimal",
+      "category": "matematicas",
+      "keywords": [
+        "colores hex",
+        "base 16"
+      ],
+      "answer": "El sistema hexadecimal usa base 16 (0–9 y A–F); en programación y diseño se usa muchísimo para escribir colores como #d68e49."
+    },
+    {
+      "topic": "porcentaje",
+      "category": "matematicas",
+      "keywords": [
+        "como sacar porcentaje"
+      ],
+      "answer": "Un porcentaje es una fracción sobre 100: para calcular el 20% de un número, basta multiplicarlo por 0.20."
+    },
+    {
+      "topic": "fraccion",
+      "category": "matematicas",
+      "keywords": [
+        "fracciones",
+        "numerador",
+        "denominador"
+      ],
+      "answer": "Una fracción expresa partes iguales de un todo: el número de arriba (numerador) dice cuántas tomas y el de abajo (denominador) en cuántas se dividió."
+    },
+    {
+      "topic": "ecuacion",
+      "category": "matematicas",
+      "keywords": [
+        "resolver ecuaciones"
+      ],
+      "answer": "Una ecuación es una balanza matemática con un signo igual: lo que sumes, restes o multipliques de un lado, hazlo del otro para despejar la incógnita."
+    },
+    {
+      "topic": "paradoja",
+      "category": "matematicas",
+      "keywords": [
+        "paradojas"
+      ],
+      "answer": "Una paradoja es una afirmación aparentemente lógica que lleva a una contradicción sorprendente, como decir «esta frase es falsa»."
+    },
+    {
+      "topic": "logica",
+      "category": "matematicas",
+      "keywords": [
+        "pensamiento logico",
+        "booleano"
+      ],
+      "answer": "La lógica estudia el razonamiento válido usando conectores como Y, O y NO; es el cimiento de todas las decisiones dentro de un programa."
+    },
+    {
+      "topic": "estadistica",
+      "category": "matematicas",
+      "keywords": [
+        "promedio",
+        "mediana"
+      ],
+      "answer": "La estadística reúne y analiza datos para detectar tendencias usando medidas como promedio, mediana y dispersión."
+    },
+    {
+      "topic": "como estudiar mejor",
+      "category": "consejos",
+      "keywords": [
+        "estudiar",
+        "tecnicas de estudio",
+        "examen"
+      ],
+      "answer": "Para estudiar mejor funciona explicar el tema con tus propias palabras, hacer repasos espaciados y alternar bloques cortos de enfoque con descansos."
+    },
+    {
+      "topic": "procrastinacion",
+      "category": "consejos",
+      "keywords": [
+        "procrastinar",
+        "pereza",
+        "flojera"
+      ],
+      "answer": "Cuando cueste empezar, usa la regla de los 5 minutos: comprométete a hacer solo un paso pequeñito; casi siempre el impulso aparece una vez arrancas."
+    },
+    {
+      "topic": "creatividad",
+      "category": "consejos",
+      "keywords": [
+        "tener ideas",
+        "ser creativo"
+      ],
+      "answer": "La creatividad florece mezclando referencias distintas y permitiéndote hacer bocetos imperfectos primero antes de pulirlos."
+    },
+    {
+      "topic": "bloqueo creativo",
+      "category": "consejos",
+      "keywords": [
+        "sin ideas",
+        "bloqueo"
+      ],
+      "answer": "Si tienes bloqueo creativo, cambia de aire 10 minutos, reduce el alcance a algo diminuto o prueba una restricción divertida (como usar solo 4 colores)."
+    },
+    {
+      "topic": "como dormir mejor",
+      "category": "consejos",
+      "keywords": [
+        "insomnio",
+        "descansar mejor"
+      ],
+      "answer": "Para dormir mejor ayuda bajar el brillo de pantallas antes de acostarte, mantener horarios regulares y evitar cafeína tarde."
+    },
+    {
+      "topic": "concentracion",
+      "category": "consejos",
+      "keywords": [
+        "concentrarme",
+        "enfoque",
+        "distracciones"
+      ],
+      "answer": "Para concentrarte mejor, silencia notificaciones, deja solo una pestaña o tarea abierta y pon un temporizador corto conmigo."
+    },
+    {
+      "topic": "pomodoro",
+      "category": "consejos",
+      "keywords": [
+        "tecnica pomodoro"
+      ],
+      "answer": "La técnica Pomodoro divide el trabajo en 25 minutos de foco total y 5 minutos de pausa; si quieres, dime «pon un temporizador de 25 minutos»."
+    },
+    {
+      "topic": "organizar el dia",
+      "category": "consejos",
+      "keywords": [
+        "productividad",
+        "organizacion"
+      ],
+      "answer": "Un buen truco diario es elegir solo 3 tareas clave al comenzar el día; puedes anotarlas conmigo usando «apunta tarea: ...»."
+    },
+    {
+      "topic": "aprender a programar",
+      "category": "consejos",
+      "keywords": [
+        "como programar",
+        "empezar a programar"
+      ],
+      "answer": "La mejor forma de aprender a programar es construir proyectos pequeños que te diviertan (un minijuego, una calculadora o una mascota) y leer errores sin miedo."
+    },
+    {
+      "topic": "estres",
+      "category": "consejos",
+      "keywords": [
+        "ansiedad leve",
+        "relajarme",
+        "calma"
+      ],
+      "answer": "Cuando sientas estrés, haz tres respiraciones lentas (inhala 4 s, sostén 4 s, exhala 6 s) y divide lo pendiente en un solo paso manejable."
+    },
+    {
+      "topic": "aburrimiento",
+      "category": "consejos",
+      "keywords": [
+        "estoy aburrido",
+        "que puedo hacer",
+        "me aburro"
+      ],
+      "answer": "Si estás aburrido, podemos jugar un minijuego, volar el Mini Jet RC, dibujar un sprite nuevo o probar un dato curioso espacial."
+    },
+    {
+      "topic": "motivacion",
+      "category": "consejos",
+      "keywords": [
+        "sin ganas",
+        "animarme"
+      ],
+      "answer": "La motivación suele llegar después de la acción, no antes: celebrar avances pequeños mantiene viva la chispa sin agotarte."
+    },
+    {
+      "topic": "trabajar en equipo",
+      "category": "consejos",
+      "keywords": [
+        "trabajo en equipo"
+      ],
+      "answer": "Trabajar bien en equipo se basa en comunicación clara, repartir responsabilidades concretas y escuchar ideas antes de descartarlas."
+    },
+    {
+      "topic": "tomar agua",
+      "category": "consejos",
+      "keywords": [
+        "hidratacion",
+        "beber agua"
+      ],
+      "answer": "Mantenerte hidratado mejora la concentración y evita dolores de cabeza frente a la pantalla; ¡buen momento para un sorbo de agua!"
+    },
+    {
+      "topic": "descansos visuales",
+      "category": "consejos",
+      "keywords": [
+        "vista cansada",
+        "ojos cansados",
+        "regla 20 20 20"
+      ],
+      "answer": "Si pasas horas frente al monitor, aplica la regla 20-20-20: cada 20 minutos mira algo a 6 metros durante 20 segundos para relajar la vista."
+    }
+  ]
+}

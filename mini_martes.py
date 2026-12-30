@@ -52,7 +52,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.4.3"
+APP_VERSION = "1.5.0"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -1197,13 +1197,13 @@ class MiniMartesPet:
             ])
 
             sys_items = [
+                ("🧠 Cerebro IA Local...", self.open_brain_hub, True),
                 ("💾 Chip de Memoria IA...", self.open_memory_chip, True),
                 ("🌐 Cerebro Online...", self.show_brain_status_dialog, True),
                 ("⚙️ Configuración...", self.open_settings_dialog, True),
                 ("🔄 Buscar Actualizaciones...", self.check_for_updates_manual, True),
             ]
             if DEV_DEBUG:
-                sys_items.insert(0, ("🧠 Cerebro IA (Paso 4)...", self.open_brain_hub, True))
                 sys_items.append(("🛠️ Dev Debug (F12)", self.open_dev_debug_menu, True))
             add_section("sys", "⚙️ Sistema e IA", sys_items)
 
@@ -2381,13 +2381,21 @@ class MiniMartesPet:
         mem = self._load_memory()
         uname = mem.get("user_name", "").strip()
         if cerebro is None:
+            import shutil as _shutil
             import martes_cerebro as _mc
+            kn_exe = os.path.join(EXE_DIR, "martes_conocimiento.json")
+            kn_base = os.path.join(BASE_DIR, "martes_conocimiento.json")
+            if not os.path.exists(kn_exe) and os.path.exists(kn_base):
+                try:
+                    _shutil.copy2(kn_base, kn_exe)
+                except Exception:
+                    kn_exe = kn_base
             cerebro = _mc.CerebroMartes(
                 user_name=uname,
                 mem_path=os.path.join(EXE_DIR, "martes_cerebro_mem.json"),
                 conv_path=os.path.join(EXE_DIR, "martes_conversaciones.json"),
                 model_path=os.path.join(EXE_DIR, "martes_cerebro_model.json"),
-                knowledge_path=os.path.join(EXE_DIR, "martes_conocimiento.json"),
+                knowledge_path=kn_exe,
             )
             self._cerebro_martes = cerebro
         elif uname and cerebro.user_name != uname:
@@ -2513,7 +2521,7 @@ class MiniMartesPet:
         theme = PALETTE_THEMES[self.current_palette]
         bw = tk.Toplevel(self.root)
         self.brain_hub_win = bw
-        bw.title("Cerebro IA - Martes (Paso 4)")
+        bw.title("Cerebro IA Local — Martes v1.5")
         bw.attributes("-topmost", True)
         bw.overrideredirect(True)
         bw.config(bg=theme["accent"])
@@ -2533,7 +2541,7 @@ class MiniMartesPet:
 
         top_f = tk.Frame(inner, bg=theme["bg"])
         top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
-        tl = tk.Label(top_f, text="🧠 CEREBRO IA LOCAL — MARTES (PASO 4)", font=("Consolas", 9, "bold"),
+        tl = tk.Label(top_f, text="🧠 CEREBRO IA LOCAL — MARTES v1.5", font=("Consolas", 9, "bold"),
                       fg=theme["accent"], bg=theme["bg"])
         tl.pack(side=tk.LEFT)
         for wd in (top_f, tl):
@@ -9845,7 +9853,7 @@ class MiniMartesPet:
             cat_btns[cname] = b
 
         tk.Label(
-            inner, text="✨ Edición de Bolsillo v1.4.1 — Próximamente expandida con el Cerebro IA v1.5.0",
+            inner, text="✨ Edición de Bolsillo — Conectada con el Cerebro IA Local v1.5.0",
             font=("Consolas", 6), fg=theme["border"], bg=theme["bg"]
         ).pack(pady=(0, 6))
 
