@@ -1,10 +1,15 @@
-# 🪐 Martes Mini (`v1.4.2`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
+# 🪐 Martes Mini (`v1.4.3`) — Mascota de Escritorio Inteligente (Desktop Pet AI)
 
 ¡Compañero de escritorio en Pixel Art 100% local, ligero, interactivo y sin necesidad de instalación!
 
 ![Icono de Martes](assets/app_icon.png)
 
 ---
+
+## 🃏 Novedades `v1.4.3` (Cromos Coleccionables tipo Steam — Retos Parte 3)
+- **🃏 Álbum de Cromos Coleccionables (`10` cromos pixel-art `#01`–`#10`)**: Desbloquea cromos automáticamente (y de forma retroactiva) al conseguir logros clave de Martes.
+- **✨ Rarezas e Insignias de Colección**: **Común**, **Raro**, **Épico**, **Legendario** y **Holográfico ✨** (con brillo animado al inspeccionarlos en grande), además de **🥉 Insignia Bronce** (`5/10`, `+80 🪙`) y **🏆 Insignia Holográfica Maestra** (`10/10`, `+200 🪙`).
+- **📦 Mejor empaquetado portable**: `Martes-Mini-Portable.zip` ahora se compila en modo `--onedir` con `--noupx` y ficha de versión de Windows (abre más rápido y reduce falsos positivos de antivirus).
 
 ## ⚽ Novedades `v1.4.2` (Pelota Rebotadora en la Tienda Secreta)
 - **⚽ Pelota Rebotadora (Sin código)**: Nuevo juguete físico disponible directamente en la **Tienda Secreta (`🛍️ SECRETO`)** por `75 🪙`.

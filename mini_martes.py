@@ -48,7 +48,7 @@ MODEL_NAME = "mart-es:latest"
 # ----------------------------------------------------
 # CONFIGURACIÓN DE VERSIÓN Y AUTO-UPDATER (GITHUB)
 # ----------------------------------------------------
-APP_VERSION = "1.4.2"
+APP_VERSION = "1.4.3"
 DEV_DEBUG = False  # Cambiar a False antes de publicar versión pública en GitHub
 GITHUB_USER = "kenzeta-cyber"   # <- Nombre de usuario en GitHub
 GITHUB_REPO = "mart-es-portable"  # <- Nombre del repositorio en GitHub
@@ -1137,6 +1137,7 @@ class MiniMartesPet:
                 ("❤️ Estado de Martes", self.open_pet_status_dialog, True),
                 ("📊 Estadísticas...", self.open_stats_dialog, True),
                 ("🏆 Logros...", self.open_achievements_dialog, True),
+                ("🃏 Cromos (Álbum)...", self.open_trading_cards_album, True),
                 ("👕 Armario (Disfraz)", self.open_wardrobe, True),
             ], extra_builder=_pal_row)
 
@@ -2961,7 +2962,323 @@ class MiniMartesPet:
                     except Exception:
                         pass
                 threading.Thread(target=_fanfare, daemon=True).start()
+        self._sync_trading_cards(d, silent=(not newly))
         return newly
+
+    # ----------------------------------------------------
+    # CROMOS COLECCIONABLES TIPO STEAM (v1.4.3 — Retos Parte 3)
+    # ----------------------------------------------------
+    def _get_trading_cards_defs(self):
+        """Catálogo de 10 cromos coleccionables desbloqueables por logros clave."""
+        return [
+            {
+                "id": "card_brote", "num": "#01", "title": "Botánico de Marte",
+                "rarity": "Común", "color": "#9aa5b1", "ach_id": "first_flower",
+                "ach_hint": "Logro: 🌱 Primer Brote", "sprite": "flower_5",
+                "lore": "La primera flor en suelo marciano siempre se riega con paciencia.",
+            },
+            {
+                "id": "card_amigo", "num": "#02", "title": "Compañero Fiel",
+                "rarity": "Común", "color": "#9aa5b1", "ach_id": "best_friend",
+                "ach_hint": "Logro: 🤗 Mejor Amigo", "sprite": "center",
+                "lore": "Diez caricias bastan para afinar la órbita de cualquier escritorio.",
+            },
+            {
+                "id": "card_gamer", "num": "#03", "title": "Piloto Arcade",
+                "rarity": "Raro", "color": "#58d5ff", "ach_id": "gamer_5",
+                "ach_hint": "Logro: 🎮 Gamer Marciano", "sprite": "bopit_jump",
+                "lore": "Reflejos de 8 bits y cero lag en la memoria.",
+            },
+            {
+                "id": "card_sat", "num": "#04", "title": "Lanzamiento Orbital",
+                "rarity": "Raro", "color": "#58d5ff", "ach_id": "sat_1",
+                "ach_hint": "Logro: 🚀 Ingeniero Orbital", "sprite": "sat_4",
+                "lore": "Desde la mesa hasta la órbita baja en un solo impulso.",
+            },
+            {
+                "id": "card_foto", "num": "#05", "title": "Ojo del Telescopio",
+                "rarity": "Raro", "color": "#58d5ff", "ach_id": "photos_1",
+                "ach_hint": "Logro: 📷 Fotógrafo Cósmico", "sprite": "balloon_4",
+                "lore": "Cada píxel del espacio guarda una historia silenciosa.",
+            },
+            {
+                "id": "card_radio", "num": "#06", "title": "Frecuencia Oculta",
+                "rarity": "Épico", "color": "#c77dff", "ach_id": "radio_unlock",
+                "ach_hint": "Logro: 🔓 Frecuencia Secreta", "sprite": "radio_0",
+                "lore": "Entre la estática y las ondas FM vive el compartimento morado.",
+            },
+            {
+                "id": "card_rasect", "num": "#07", "title": "Descifrador Pro",
+                "rarity": "Épico", "color": "#c77dff", "ach_id": "rasect_1",
+                "ach_hint": "Logro: 🔐 Descifrador Inicial", "sprite": "thinking_2",
+                "lore": "Verde exacto, amarillo cerca, rojo señuelo: lógica pura.",
+            },
+            {
+                "id": "card_hangar", "num": "#08", "title": "Hangar al 100%",
+                "rarity": "Legendario", "color": "#ffd54f", "ach_id": "parts_all",
+                "ach_hint": "Logro: 🛠️ Hangar Completo", "sprite": "rocket_fire",
+                "lore": "Siete expansiones modulares listas para explorar el cosmos.",
+            },
+            {
+                "id": "card_codes", "num": "#09", "title": "Maestro de Señales",
+                "rarity": "Legendario", "color": "#ffd54f", "ach_id": "codes_all",
+                "ach_hint": "Logro: 👑 Maestro de Códigos", "sprite": "dance_2",
+                "lore": "Quien domina diez códigos secretos conoce el alma de la Radio.",
+            },
+            {
+                "id": "card_leyenda", "num": "#10", "title": "Leyenda Holográfica",
+                "rarity": "Holográfico ✨", "color": "#58ff8a", "ach_id": "rich_1000",
+                "ach_hint": "Logro: 💎 Leyenda de Marte", "sprite": "rc_plane",
+                "lore": "Mil Mart-Coins forjadas en aventuras, minijuegos y secretos.",
+            },
+        ]
+
+    def _sync_trading_cards(self, data=None, silent=False):
+        """Sincroniza cromos coleccionables e insignias de colección (retroactivo con logros ya desbloqueados)."""
+        own = (data is None)
+        d = self._load_economy_data() if own else data
+        unlocked_ach = set(d.get("achievements", []))
+        cards = d.setdefault("trading_cards", [])
+        badges = d.setdefault("card_badges", [])
+        new_cards = []
+        dirty = False
+        for c in self._get_trading_cards_defs():
+            if c["ach_id"] in unlocked_ach and c["id"] not in cards:
+                cards.append(c["id"])
+                new_cards.append(c)
+                dirty = True
+        # Insignias tipo Steam por completar hitos de colección (5/10 y 10/10)
+        new_badges = []
+        if len(cards) >= 5 and "bronze_collector" not in badges:
+            badges.append("bronze_collector")
+            d["mart_coins"] = d.get("mart_coins", 0) + 80
+            new_badges.append(("🥉 Insignia Coleccionista Bronce", 80))
+            dirty = True
+        if len(cards) >= 10 and "holo_master" not in badges:
+            badges.append("holo_master")
+            d["mart_coins"] = d.get("mart_coins", 0) + 200
+            new_badges.append(("🏆 Insignia Holográfica Maestra", 200))
+            dirty = True
+        if dirty:
+            self._save_economy_data(d)
+        if not silent and new_cards and hasattr(self, "root") and self.root:
+            c0 = new_cards[-1]
+            extra = f" (+{len(new_cards)-1} más)" if len(new_cards) > 1 else ""
+            msg = f"🃏 ¡Nuevo cromo obtenido: «{c0['title']}» ({c0['rarity']})!{extra}"
+            if new_badges:
+                b_t, b_r = new_badges[-1]
+                msg += f" · {b_t} (+{b_r} 🪙)"
+            self.root.after(700, lambda m=msg: self.show_speech_bubble(m, duration_ms=4400))
+        return new_cards
+
+    def _load_card_thumb(self, sprite_key, box_px=46):
+        """Carga miniatura pixel-art nítida de un cromo (soporta sprites con paleta o compartidos)."""
+        pal = self.current_palette
+        cand_paths = [
+            os.path.join(ASSETS_DIR, f"{pal}_{sprite_key}.png"),
+            os.path.join(ASSETS_DIR, f"marte_{sprite_key}.png"),
+            os.path.join(ASSETS_DIR, f"{sprite_key}.png"),
+        ]
+        chosen = next((p for p in cand_paths if os.path.exists(p)), None)
+        if not chosen:
+            return None
+        try:
+            from PIL import Image, ImageTk
+            with Image.open(chosen) as raw:
+                im = raw.convert("RGBA")
+                bbox = im.getbbox()
+                if bbox:
+                    im = im.crop(bbox)
+                w, h = im.size
+                scale = min(box_px / max(1, w), box_px / max(1, h))
+                nw, nh = max(8, int(w * scale)), max(8, int(h * scale))
+                im = im.resize((nw, nh), Image.NEAREST)
+                return ImageTk.PhotoImage(im, master=self.root)
+        except Exception:
+            try:
+                return tk.PhotoImage(file=chosen, master=self.root)
+            except Exception:
+                return None
+
+    def open_trading_cards_album(self):
+        """🃏 Álbum de Cromos Coleccionables tipo Steam (v1.4.3)."""
+        if hasattr(self, "cards_win") and self.cards_win and self.cards_win.winfo_exists():
+            self.cards_win.lift()
+            self.cards_win.focus_force()
+            return
+
+        d = self._load_economy_data()
+        self._check_achievements(d)
+        self._sync_trading_cards(d, silent=True)
+        owned = set(d.get("trading_cards", []))
+        badges = set(d.get("card_badges", []))
+        defs = self._get_trading_cards_defs()
+
+        theme = PALETTE_THEMES[self.current_palette]
+        cw = tk.Toplevel(self.root)
+        self.cards_win = cw
+        cw.title("Álbum de Cromos - Martes")
+        cw.attributes("-topmost", True)
+        cw.overrideredirect(True)
+        cw.config(bg="#ffd54f")
+
+        pw, ph = 504, 492
+        px = max(10, min(int(self.pos_x + self.win_w / 2 - pw / 2), self.screen_w - pw - 10))
+        py = max(10, int(self.pos_y - ph - 10))
+        cw.geometry(f"{pw}x{ph}+{px}+{py}")
+
+        def start_drag(e):
+            cw._dx, cw._dy = e.x, e.y
+        def do_drag(e):
+            cw.geometry(f"+{cw.winfo_x() + e.x - cw._dx}+{cw.winfo_y() + e.y - cw._dy}")
+
+        inner = tk.Frame(cw, bg=theme["bg"])
+        inner.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+        top_f = tk.Frame(inner, bg=theme["bg"])
+        top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
+        tl = tk.Label(top_f, text="🃏 ÁLBUM DE CROMOS — MARTES", font=("Consolas", 10, "bold"),
+                      fg="#ffd54f", bg=theme["bg"])
+        tl.pack(side=tk.LEFT)
+        for wd in (top_f, tl):
+            wd.bind("<Button-1>", start_drag)
+            wd.bind("<B1-Motion>", do_drag)
+        cb = tk.Label(top_f, text="✕", font=("Consolas", 11, "bold"), fg=theme["border"], bg=theme["bg"], cursor="hand2")
+        cb.pack(side=tk.RIGHT)
+        cb.bind("<Button-1>", lambda e: cw.destroy())
+
+        badge_txt = "🏆 Insignia Holográfica Maestra" if "holo_master" in badges else (
+            "🥉 Insignia Coleccionista Bronce" if "bronze_collector" in badges else "Sin insignia aún (5/10 Bronce · 10/10 Maestra)"
+        )
+        hdr_bar = tk.Frame(inner, bg=theme["input_bg"], bd=1, relief="solid")
+        hdr_bar.pack(fill=tk.X, padx=10, pady=(0, 6))
+        tk.Label(
+            hdr_bar, text=f"COLECCIÓN: {len(owned)}/{len(defs)} CROMOS   |   {badge_txt}",
+            font=("Consolas", 7, "bold"), fg="#58ff8a" if len(owned) == len(defs) else "#ffd54f",
+            bg=theme["input_bg"], pady=5
+        ).pack()
+
+        grid_f = tk.Frame(inner, bg=theme["bg"])
+        grid_f.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 4))
+        cw._img_refs = []
+
+        def open_card_detail(card_def, is_owned):
+            if hasattr(self, "card_detail_win") and self.card_detail_win and self.card_detail_win.winfo_exists():
+                try:
+                    self.card_detail_win.destroy()
+                except Exception:
+                    pass
+            dw = tk.Toplevel(self.root)
+            self.card_detail_win = dw
+            dw.overrideredirect(True)
+            dw.attributes("-topmost", True)
+            border_col = card_def["color"] if is_owned else theme["border"]
+            dw.config(bg=border_col)
+
+            dw_w, dw_h = 286, 336
+            dx = max(10, min(cw.winfo_x() + (pw - dw_w) // 2, self.screen_w - dw_w - 10))
+            dy = max(10, min(cw.winfo_y() + (ph - dw_h) // 2, self.screen_h - dw_h - 10))
+            dw.geometry(f"{dw_w}x{dw_h}+{dx}+{dy}")
+
+            din = tk.Frame(dw, bg=theme["bg"])
+            din.pack(fill=tk.BOTH, expand=True, padx=3, pady=3)
+            dtop = tk.Frame(din, bg=theme["bg"])
+            dtop.pack(fill=tk.X, padx=8, pady=(6, 2))
+            tk.Label(dtop, text=f"{card_def['num']} · {card_def['rarity'].upper()}",
+                     font=("Consolas", 8, "bold"), fg=border_col, bg=theme["bg"]).pack(side=tk.LEFT)
+            dcb = tk.Label(dtop, text="✕", font=("Consolas", 10, "bold"), fg=theme["border"], bg=theme["bg"], cursor="hand2")
+            dcb.pack(side=tk.RIGHT)
+            dcb.bind("<Button-1>", lambda e: dw.destroy())
+
+            art_box = tk.Frame(din, bg=theme["input_bg"], bd=2, relief="solid", width=136, height=136)
+            art_box.pack_propagate(False)
+            art_box.pack(pady=(6, 6))
+            if is_owned:
+                big_im = self._load_card_thumb(card_def["sprite"], box_px=108)
+                dw._big_ref = big_im
+                if big_im:
+                    tk.Label(art_box, image=big_im, bg=theme["input_bg"]).pack(expand=True)
+                else:
+                    tk.Label(art_box, text="🃏", font=("Consolas", 28), fg=border_col, bg=theme["input_bg"]).pack(expand=True)
+            else:
+                tk.Label(art_box, text="❓", font=("Consolas", 32, "bold"), fg=theme["border"], bg=theme["input_bg"]).pack(expand=True)
+
+            tk.Label(
+                din, text=card_def["title"] if is_owned else "??? Cromo Bloqueado",
+                font=("Consolas", 10, "bold"), fg="#ffd54f" if is_owned else theme["border"], bg=theme["bg"]
+            ).pack(pady=(2, 4))
+
+            tk.Label(
+                din,
+                text=f"«{card_def['lore']}»" if is_owned else f"Desbloquea el logro correspondiente para obtener este cromo.",
+                font=("Consolas", 8, "italic" if is_owned else "normal"),
+                fg=theme["text"], bg=theme["bg"], wraplength=248, justify=tk.CENTER
+            ).pack(padx=12, pady=(0, 6))
+
+            tk.Label(
+                din, text=card_def["ach_hint"], font=("Consolas", 7, "bold"),
+                fg="#58ff8a" if is_owned else "#ff7b72", bg=theme["input_bg"], padx=8, pady=3
+            ).pack(pady=(2, 6))
+
+            # Brillo holográfico animado en borde para Legendario / Holográfico
+            if is_owned and card_def["rarity"] in ("Legendario", "Holográfico ✨"):
+                shimmer_cols = ["#58ff8a", "#58d5ff", "#ffd54f", "#c77dff"]
+                sh_i = {"i": 0}
+                def _shimmer():
+                    if not dw.winfo_exists():
+                        return
+                    sh_i["i"] = (sh_i["i"] + 1) % len(shimmer_cols)
+                    dw.config(bg=shimmer_cols[sh_i["i"]])
+                    dw.after(320, _shimmer)
+                dw.after(320, _shimmer)
+
+            dw.bind("<Escape>", lambda e: dw.destroy())
+            dw.focus_force()
+
+        for idx, cdef in enumerate(defs):
+            r, col = divmod(idx, 5)
+            is_own = (cdef["id"] in owned)
+            bcol = cdef["color"] if is_own else theme["border"]
+            card_wrap = tk.Frame(grid_f, bg=bcol, cursor="hand2")
+            card_wrap.grid(row=r, column=col, padx=3, pady=4, sticky="nsew")
+            grid_f.columnconfigure(col, weight=1)
+            grid_f.rowconfigure(r, weight=1)
+
+            c_in = tk.Frame(card_wrap, bg=theme["input_bg"] if is_own else theme["bg"])
+            c_in.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
+            lbl_num = tk.Label(c_in, text=cdef["num"], font=("Consolas", 7, "bold"),
+                               fg=bcol, bg=c_in["bg"])
+            lbl_num.pack(anchor="w", padx=4, pady=(2, 0))
+
+            if is_own:
+                th = self._load_card_thumb(cdef["sprite"], box_px=48)
+                cw._img_refs.append(th)
+                if th:
+                    art_lbl = tk.Label(c_in, image=th, bg=c_in["bg"])
+                else:
+                    art_lbl = tk.Label(c_in, text="🃏", font=("Consolas", 18), fg=bcol, bg=c_in["bg"])
+            else:
+                art_lbl = tk.Label(c_in, text="❓", font=("Consolas", 18, "bold"), fg=theme["border"], bg=c_in["bg"])
+            art_lbl.pack(expand=True, pady=2)
+
+            t_short = cdef["title"] if is_own else "Bloqueado"
+            lbl_t = tk.Label(c_in, text=t_short, font=("Consolas", 6, "bold"),
+                             fg=theme["text"] if is_own else theme["border"], bg=c_in["bg"],
+                             wraplength=80, justify=tk.CENTER)
+            lbl_t.pack(padx=2, pady=(0, 3))
+
+            for widget in (card_wrap, c_in, lbl_num, art_lbl, lbl_t):
+                widget.bind("<Button-1>", lambda e, cd=cdef, ow=is_own: open_card_detail(cd, ow))
+
+        tk.Label(
+            inner, text="💡 Haz clic en cualquier cromo para inspeccionarlo · Se obtienen al desbloquear logros",
+            font=("Consolas", 6), fg=theme["border"], bg=theme["bg"]
+        ).pack(pady=(0, 6))
+
+        cw._debug_open_detail = open_card_detail
+        cw.bind("<Escape>", lambda e: cw.destroy())
+        cw.focus_force()
 
     def _inc_stat(self, key, amount=1, data=None):
         """Incrementa una estadística del jugador; si no se pasa data, guarda al instante."""
@@ -3347,6 +3664,11 @@ class MiniMartesPet:
         top_f.pack(fill=tk.X, padx=10, pady=(8, 4))
         tl = tk.Label(top_f, text="🏆 LOGROS", font=("Consolas", 10, "bold"), fg=theme["accent"], bg=theme["bg"])
         tl.pack(side=tk.LEFT)
+        tk.Button(
+            top_f, text="🃏 Cromos", font=("Consolas", 7, "bold"),
+            bg=theme["input_bg"], fg="#ffd54f", bd=1, relief="solid", cursor="hand2", padx=6, pady=1,
+            command=self.open_trading_cards_album
+        ).pack(side=tk.LEFT, padx=(8, 0))
         for wd in (top_f, tl):
             wd.bind("<Button-1>", start_drag)
             wd.bind("<B1-Motion>", do_drag)
